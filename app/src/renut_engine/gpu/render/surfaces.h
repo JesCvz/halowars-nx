@@ -282,8 +282,14 @@ struct StackHeaderSet {
   u32 count = 0;
   u32 va[5] = {};
   d3d::SurfaceDesc desc[5] = {};
+  // halowars-nx: the bound index buffer's header words too (banjo_renut_all_surface_headers), see IndexHeaderLocked.
+  u32 index_va = 0;
+  u32 index_words[3] = {};  // Common, Address, Size
 };
 void CaptureStackHeaders(const u8 *device, StackHeaderSet &out);
+// halowars-nx: the index buffer header at index_va as the game had it at the draw being replayed (render thread), or the
+// live one when the draw kept none: Halo Wars frees or reuses such a header once its draw call has returned.
+const d3d::IndexBuffer *IndexHeaderLocked(u32 index_va);
 // Port 458 (2026-11-30; the cache-key audit): the header GetHostSurfaceLocked reads for 'surface_va' when it is not the
 // live one (a replayed operation's captured header, or the stack's last-bound fallback); false: the live words.
 bool CapturedSurfaceDescLocked(u32 surface_va, d3d::SurfaceDesc &out);

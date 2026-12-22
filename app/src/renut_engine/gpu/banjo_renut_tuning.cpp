@@ -678,7 +678,8 @@ REXCVAR_DEFINE_BOOL(banjo_deko3d_color_handover, true, "Banjo/Enhancements",
                     "all), and at the target's next whole clear the texture takes that image and the target another. "
                     "Kameo's 512x512 render-to-texture loop, resolve-and-clear 12 times a frame, is never copied. Every "
                     "texel is the one the copy would write: same pixels. About 20 MB of GPU memory more");
-REXCVAR_DEFINE_BOOL(banjo_deko3d_scanout_handover, true, "Banjo/Enhancements",
+// halowars-nx: true -> false: it takes the live surface header (see banjo_renut_all_surface_headers).
+REXCVAR_DEFINE_BOOL(banjo_deko3d_scanout_handover, false, "Banjo/Enhancements",
                     "deko3d renderer: the frame's last resolve, left in the target's image (banjo_deko3d_color_handover), "
                     "is scanned out from there, not copied first. Same pixels");
 REXCVAR_DEFINE_BOOL(banjo_deko3d_depth_handover_sampled, true, "Banjo/Enhancements",

@@ -51,7 +51,8 @@ REXCVAR_DEFINE_BOOL(renut_ui_target_keep, true, "Banjo/Renut",
                     "images while its size, format and samples match (Gears-NX: one made a frame in its cutscenes). "
                     "false: made again for a new image, as before")
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
-REXCVAR_DEFINE_BOOL(banjo_renut_all_surface_headers, false, "Banjo/Renut",
+// halowars-nx: false -> true: the game makes surface headers for a pass and frees them before the render thread draws it.
+REXCVAR_DEFINE_BOOL(banjo_renut_all_surface_headers, true, "Banjo/Renut",
                     "From rehatched-nx: the header of every bound surface (not only those on the stack, "
                     "blur_renut_stack_surface_headers) is kept as the game bound it, with each draw, clear and resolve, "
                     "and the render thread reads that (a game that re-points a heap header between EDRAM views drew to "
@@ -1717,6 +1718,7 @@ int StackHeaderModeNow() { return g_stack_header_mode ? g_stack_header_mode : La
 
 void CaptureStackHeaders(const u8 *device, StackHeaderSet &out) {
   out.count = 0;
+  out.index_va = 0;  // halowars-nx
   if (::ssasr::host50::On(17) && device) {
     const int mode = g_stack_header_mode ? g_stack_header_mode : LatchStackHeaderMode();
     if (mode == 1 || banjo::renut_gpu::g_ab_off_plain == 215)  // (StackSurfaceHeadersOn's A/B half)
@@ -1765,6 +1767,36 @@ void CaptureStackHeaders(const u8 *device, StackHeaderSet &out) {
       ++out.count;
     }
   }
+  // halowars-nx: the index buffer's header, as it is at the draw.
+  if (const u32 index_va = AllSurfaceHeadersOn() ? be(d3d::kDeviceOffsetIndexBuffer) : 0) {
+    if (const auto *ib = GuestPtr<const d3d::IndexBuffer>(index_va)) {
+      out.index_va = index_va;
+      out.index_words[0] = ib->resource.Common;
+      out.index_words[1] = ib->Address;
+      out.index_words[2] = ib->Size;
+    }
+  }
+}
+
+// halowars-nx: see surfaces.h.
+const d3d::IndexBuffer *IndexHeaderLocked(u32 index_va) {
+  const auto *live = GuestPtr<const d3d::IndexBuffer>(index_va);
+  const StackHeaderSet *set = g_replay_stack_headers;
+  if (!live || !set || set->index_va != index_va)
+    return live;
+  const u32 *w = set->index_words;
+  if (u32(live->resource.Common) == w[0] && u32(live->Address) == w[1] && u32(live->Size) == w[2])
+    return live;
+  static uint64_t reused = 0;
+  if (const uint64_t n = ++reused; n <= 4 || (n & (n - 1)) == 0)
+    RGPU_INFO("[renut] index buffer header {:08X} reused before its draw: {:08X} {:08X} {:08X} at the draw, now {:08X} "
+              "{:08X} {:08X} ({} reads so far)", index_va, w[0], w[1], w[2], u32(live->resource.Common),
+              u32(live->Address), u32(live->Size), n);
+  static d3d::IndexBuffer kept;
+  kept.resource.Common = w[0];
+  kept.Address = w[1];
+  kept.Size = w[2];
+  return &kept;
 }
 
 // (SetReplayStackHeaders: inline in surfaces.h since 2026-12-09)

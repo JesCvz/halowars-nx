@@ -200,7 +200,8 @@ REXCVAR_DEFINE_STRING(banjo_renut_diag_skip_shaders, "", "Banjo/Renut",
                       "out, to find which draw paints something");
 
 // banjo-nx (2026-10-20, from sa2-nx): see DrawStateLocked.
-REXCVAR_DEFINE_BOOL(banjo_renut_chain_reuse, true, "Banjo/Enhancements",
+// halowars-nx: true -> false: it takes the live surface header (see banjo_renut_all_surface_headers).
+REXCVAR_DEFINE_BOOL(banjo_renut_chain_reuse, false, "Banjo/Enhancements",
                     "ON again since 2026-10-26 (incremental draw state; in-run A/B target 20 turns it off for a half): "
                     "its checks are one AND each, nothing is copied for a texture miss, and the replayed draws give "
                     "hints. It was off since package 36r: the console's 36q profile (render thread) had DrawStateLocked "
@@ -8828,7 +8829,7 @@ bool PrepareGeometry(const GuestDevice &device, const DrawCall &call, Geometry &
       endian = is32 ? 2 : 1;
       src = call.up_indices + size_t(call.start_index) * (is32 ? 4 : 2);
     } else {
-      const auto *ib = GuestPtr<const d3d::IndexBuffer>(device.U32(d3d::kDeviceOffsetIndexBuffer));
+      const auto *ib = IndexHeaderLocked(device.U32(d3d::kDeviceOffsetIndexBuffer));
       if (!ib)
         return false;
       const u32 common = ib->resource.Common;
@@ -8960,7 +8961,7 @@ bool PrepareGeometry(const GuestDevice &device, const DrawCall &call, Geometry &
 bool DrawIndexKey(const GuestDevice &device, const DrawCall &call, IndexKey &key) {
   if (!call.indexed || call.up_indices || call.tessellation || call.count > kMaxDrawIndices)
     return false;
-  const auto *ib = GuestPtr<const d3d::IndexBuffer>(device.U32(d3d::kDeviceOffsetIndexBuffer));
+  const auto *ib = IndexHeaderLocked(device.U32(d3d::kDeviceOffsetIndexBuffer));
   if (!ib)
     return false;
   const u32 common = ib->resource.Common;
@@ -9085,7 +9086,7 @@ bool PrepareTessellation(const GuestDevice &device, const DrawCall &call, Geomet
     return false;
   }
   if (control_points) {
-    const auto *ib = GuestPtr<const d3d::IndexBuffer>(device.U32(d3d::kDeviceOffsetIndexBuffer));
+    const auto *ib = IndexHeaderLocked(device.U32(d3d::kDeviceOffsetIndexBuffer));
     const u8 *base = ib ? AddressPtr(ib->Address) : nullptr;
     if (!base || call.count < 3)
       return false;
@@ -9119,7 +9120,7 @@ bool PrepareTessellation(const GuestDevice &device, const DrawCall &call, Geomet
     // them).
     const u32 edges = triangles ? 3 : 4;
     // Without them, the maximum level.
-    const auto *ib = GuestPtr<const d3d::IndexBuffer>(device.U32(d3d::kDeviceOffsetIndexBuffer));
+    const auto *ib = IndexHeaderLocked(device.U32(d3d::kDeviceOffsetIndexBuffer));
     const u8 *base = ib ? AddressPtr(ib->Address) : nullptr;
     if (base && ReadIndices(base + size_t(call.start_index) * 4, patches * edges, true,
                             d3d::IndexBufferEndian(ib->resource.Common))) {
@@ -10962,7 +10963,7 @@ bool WholeRepeatHit(const GuestDevice &device, const DrawCall &call, const Shade
       return false;
   }
   if (call.indexed) {
-    const auto *ib = GuestPtr<const d3d::IndexBuffer>(device.U32(d3d::kDeviceOffsetIndexBuffer));
+    const auto *ib = IndexHeaderLocked(device.U32(d3d::kDeviceOffsetIndexBuffer));
     if (!ib || u32(ib->resource.Common) != r.ib[0] || u32(ib->Address) != r.ib[1] || u32(ib->Size) != r.ib[2] ||
         call.count > r.index_total || call.start_index > r.index_total - call.count || !r.ci || !r.ci->copy ||
         r.ci->proven_flush != g_flush_serial)
@@ -11057,7 +11058,7 @@ bool WholeGeometryTry(const GuestDevice &device, const DrawCall &call, const Sha
         ++g_ib_verify_differ;
     }
   } else if (call.indexed) {
-    ib = GuestPtr<const d3d::IndexBuffer>(device.U32(d3d::kDeviceOffsetIndexBuffer));
+    ib = IndexHeaderLocked(device.U32(d3d::kDeviceOffsetIndexBuffer));
     if (ib) {
       if (banjo::renut_gpu::g_ab_off_plain == 578) {  // pgr4-nx (2026-12-09, A/B 578): left out in its off half only (+0.16 %)
       } else {
@@ -11325,7 +11326,7 @@ void VerifyWholeGeometry(const GuestDevice &device, const DrawCall &call, const 
   u32 lo = call.start_vertex, hi = call.start_vertex + call.count - 1;
   bool ok = true;
   if (g.indexed) {
-    const auto *ib = GuestPtr<const d3d::IndexBuffer>(device.U32(d3d::kDeviceOffsetIndexBuffer));
+    const auto *ib = IndexHeaderLocked(device.U32(d3d::kDeviceOffsetIndexBuffer));
     const u32 common = ib->resource.Common;
     const bool is32 = (common & d3d::kIndexBufferCommon32Bit) != 0;
     const u8 *src = AddressPtr(ib->Address) + size_t(call.start_index) * (is32 ? 4 : 2);
@@ -14459,7 +14460,7 @@ ExportRead DrawNeedsExportFlush(const GuestDevice &device, const DrawCall &call,
   // before, set it as well. N&B's water computes them with memexport before
   // each draw, and waiting for them was two GPU round trips a frame.
   if (call.indexed && !call.up_indices && !call.tessellation) {
-    const auto *ib = GuestPtr<const d3d::IndexBuffer>(device.U32(d3d::kDeviceOffsetIndexBuffer));
+    const auto *ib = IndexHeaderLocked(device.U32(d3d::kDeviceOffsetIndexBuffer));
     if (ib) {
       if (const u32 found_slots = PendingExportSlotsMemo(kExportAnswerIndex, ib->Address, ib->Size))
         return found(ExportRead::Index, found_slots);
@@ -18035,7 +18036,7 @@ bool FastExportReads(const GuestDevice &device, const DrawCall &call, const Shad
       if (PendingExportSlotsMemo(kExportAnswerIndex, g_draw_resources->ib[1], g_draw_resources->ib[2]))
         return true;
     } else {
-      const auto *ib = GuestPtr<const d3d::IndexBuffer>(device.U32(d3d::kDeviceOffsetIndexBuffer));
+      const auto *ib = IndexHeaderLocked(device.U32(d3d::kDeviceOffsetIndexBuffer));
       if (ib && PendingExportSlotsMemo(kExportAnswerIndex, ib->Address, ib->Size))
         return true;
     }
@@ -22532,7 +22533,7 @@ void S4CaptureDrawLocked(const GuestDevice &device, const DrawCall &call, const 
     }
   }
   if (call.indexed && !call.up_indices) {
-    if (const auto *ib = GuestPtr<const d3d::IndexBuffer>(device.U32(d3d::kDeviceOffsetIndexBuffer)))
+    if (const auto *ib = IndexHeaderLocked(device.U32(d3d::kDeviceOffsetIndexBuffer)))
       x += "  " + S4DumpGuestLocked(u32(ib->Address), u32(ib->Size), "index buffer") + "\n";
   } else if (call.indexed) {
     x += "  indices: from the draw call itself (Draw*UP)\n";
@@ -23082,7 +23083,7 @@ u32 OobTriangleCount(const u8 *device_state, const DrawCall &call) {
   if (!stride || !size)
     return call.count;
   const u32 limit = size / stride;  // stream 0's vertices
-  const auto *ib = GuestPtr<const d3d::IndexBuffer>(device.U32(d3d::kDeviceOffsetIndexBuffer));
+  const auto *ib = IndexHeaderLocked(device.U32(d3d::kDeviceOffsetIndexBuffer));
   if (!ib)
     return call.count;
   const u32 common = ib->resource.Common;
@@ -23772,7 +23773,7 @@ bool Pgr3ViewCullLocked(const u8 *device_state, const DrawCall &call, const Repl
     return false;
   // Outside. The box is this draw's, and its vertices' and indices' memory is as it was when it was made.
   const Pgr3CullBoxData &d = s.data[slot];
-  const auto *ib = GuestPtr<const d3d::IndexBuffer>(w[2]);
+  const auto *ib = IndexHeaderLocked(w[2]);
   if (std::memcmp(d.words, w, sizeof(d.words)) != 0 || !ib)
     return false;
   const bool is32 = (u32(ib->resource.Common) & d3d::kIndexBufferCommon32Bit) != 0;
@@ -23892,7 +23893,7 @@ void Pgr3CullMakeLocked(const u8 *device_state, const DrawCall &call) {
         return refuse(3);
   }
   const StreamSource src = GetStreamSource(device, call, *f.vs, f.shader_strides, 0);
-  const auto *ib = GuestPtr<const d3d::IndexBuffer>(s.words[2]);
+  const auto *ib = IndexHeaderLocked(s.words[2]);
   if (!src.data || !src.stride || src.held || !src.vertex_count || !ib || call.count > 65536)
     return refuse(4);
   const u32 common = u32(ib->resource.Common), index_size = (common & d3d::kIndexBufferCommon32Bit) ? 4 : 2;
