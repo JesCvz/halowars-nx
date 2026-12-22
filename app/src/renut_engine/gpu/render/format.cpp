@@ -2,6 +2,7 @@
  * @file    gpu/render/format.cpp
  */
 #include "renut_engine/gpu/render/format.h"
+#include "renut_engine/gpu/render/one_bit_blocks.h"  // halowars-nx
 
 #include "renut_engine/gpu/backend/backend.h"      // banjo-nx (2026-10-19): IsDeko3D
 #include "renut_engine/gpu/banjo_renut_tuning.h"  // banjo-nx (2026-10-19): Depth24On
@@ -100,6 +101,7 @@ const char *GpuTextureFormatName(u32 format) {
   case 59: return "DXT5A";
   case 60: return "CTX1";
   case 57: return "32_32_32_FLOAT";
+  case 61: return "DXT3A_AS_1_1_1_1";  // halowars-nx
   case 62: return "8_8_8_8_GAMMA_EDRAM";
   case 63: return "2_10_10_10_FLOAT (7e3)";
   default: return "?";
@@ -337,6 +339,11 @@ TextureFormatInfo GetTextureFormatInfo(GpuTextureFormat format, bool is_signed) 
     info.decoded_blocks = true;
     return info;
   }
+  case T::FmtDXT3A_As1_1_1_1: {  // halowars-nx: its terrain's one-bit masks
+    TextureFormatInfo info{F::R8G8B8A8_UNORM, C::DXT3A_1111, 4, 8, 4 * 4 * 4, false};
+    info.decoded_blocks = true;
+    return info;
+  }
   case T::FmtDXN:
     return bc(F::BC5_UNORM, 16);
   case T::FmtCTX1: {
@@ -482,6 +489,7 @@ void ConvertTexels(TexelConversion conversion, const uint8_t *src, uint8_t *dst,
     break;
   case TexelConversion::CTX1:
   case TexelConversion::DXT3A:
+  case TexelConversion::DXT3A_1111:  // halowars-nx
   case TexelConversion::Unsupported:
     break;
   }
@@ -500,6 +508,10 @@ void DecodeBlockRow(TexelConversion conversion, const uint8_t *src, uint8_t *dst
           out[x] = uint8_t(((row >> (4 * x)) & 15) * 17);
       }
     }
+    return;
+  }
+  if (conversion == TexelConversion::DXT3A_1111) {  // halowars-nx
+    DecodeOneBitBlocks(src, dst, count, dst_row_pitch);
     return;
   }
   if (conversion != TexelConversion::CTX1)

@@ -116,6 +116,7 @@ enum class GpuTextureFormat : u32 {
   FmtDXT3A = 58,
   FmtDXT5A = 59,
   FmtCTX1 = 60,
+  FmtDXT3A_As1_1_1_1 = 61,  // halowars-nx
 };
 
 // The render target format in a surface's color info (bits 16-19), as the
@@ -171,6 +172,7 @@ enum class TexelConversion : u8 {
   R10G11B11,     // Fmt10_11_11: R 10, G 11, B 11 bits, UNORM, to RGBA16 UNORM
   Depth24,       // Fmt24_8 / Fmt24_8_Float: depth in the high 24 bits, to R32_FLOAT
   CTX1,          // 4x4 blocks of two-component (normal map) data, decoded to R8G8
+  DXT3A_1111,    // halowars-nx: 4x4 blocks of 4 bits a texel, each a channel (one_bit_blocks.h), decoded to RGBA8
   DXT3A,         // vivapinata-nx: 4x4 blocks of 4-bit values (DXT3's alpha block alone), decoded to R8
   R5G6B5Xenos,   // port 921 (renut_format_565_xenos): 5:6:5 expanded to RGBA16 UNORM as the Xenos does (v * 33 / 1024)
 };

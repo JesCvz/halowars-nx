@@ -44,14 +44,15 @@ int main() {
     CHECK(got[0].values && renut::gpu::ring::LoadWord(got[0].values + 15) == 0x3F80000F);
   }
 
-  // 826885A0: one LOAD_ALU_CONSTANT per bone, after a packet of another kind; the predicate bit of the header is set.
+  // 826885A0: one LOAD_ALU_CONSTANT per light (pixel registers from c0, 8 a light), after a packet of another
+  // kind; the predicate bit of the header is set.
   Stream from_memory;
   from_memory.Add(0xC0004600);  // EVENT_WRITE
   from_memory.Add(15);
-  for (uint32_t bone = 0; bone < 2; ++bone) {
+  for (uint32_t light = 0; light < 2; ++light) {
     from_memory.Add(0xC0022F01);
-    from_memory.Add(0x1A50C080 + bone * 128);
-    from_memory.Add(1024 + bone * 32);
+    from_memory.Add(0x1A50C080 + light * 128);
+    from_memory.Add(1024 + light * 32);
     from_memory.Add(32);
   }
   CHECK(Parse(from_memory, got));
