@@ -341,7 +341,7 @@ endif()
 #     XAudio, XAudio2 / XMA, Direct3D's XGraphics) ported for the functions that are the same instructions here
 #     (app/src/cpu/hot/sdk/katamari_sdk_*_natives.h; their hand.txt lines come last). OFF: none of the headers is included, the
 #     wrappers decline and the recompiled originals run. Run time: toml key katamari_sdk_natives_off, a bit a group.
-option(RENUT_KATAMARI_SDK_NATIVES "The SDK library natives ported from PGR4 (tools/port_natives.py); OFF: not included" ON)
+option(RENUT_KATAMARI_SDK_NATIVES "The SDK library natives ported from PGR4 (tools/port_natives.py); OFF: not included" OFF)
 if(RENUT_KATAMARI_SDK_NATIVES)
     add_compile_definitions(RENUT_KATAMARI_SDK_NATIVES=1)
 endif()
@@ -500,10 +500,10 @@ endif()
 
 # katamari-nx (2026-10-30): banjo-nx's app without the files written for N&B's addresses (its cheats and mid-asm
 # hooks, title update and DLC, the D3D hook layer of banjo-nx's PM4 renderer, its XAudio and hand-written natives, the
-# shader harvest): src/katamari_keys.cpp defines the keys of those files that the kept ones still read.
+# shader harvest): src/halowars_keys.cpp defines the keys of those files that the kept ones still read.
 # renut-ultimate (2026-11-20, port 193): the game's name in the build stamp (src/build_stamp.cpp) and the NRO's title. A
 # port sets its own here.
-set(RENUT_GAME_NAME "Beautiful Katamari")
+set(RENUT_GAME_NAME "Halo Wars")
 
 # pokersmash-nx (2026-11-25): the number of bulk-copy shards, set here only. tools/localize_native.py reads this line
 # (one app/generated/hot/banjo_hot_bulk_<k>.inc per shard) and each shard k is compiled by src/cpu/banjo_hot_shard_<k>.cpp
@@ -547,7 +547,8 @@ set(RENUT_SOURCES
     src/main.cpp
     src/build_stamp.cpp  # port 193: the build stamp, the first line of every log (cmake/build_stamp.cmake)
     src/renut_branch_thunks.cpp  # port 688: the `b target` thunks tools/branch_thunks.py lists (nothing without its .inc)
-    src/katamari_keys.cpp
+    src/halowars_keys.cpp
+    ../sdk/thirdparty/crypto/sha256.cpp  # halowars_disc_check.h
     src/game_menu.cpp  # blur-nx (2026-11-18): the game menu (A+B+X+Y+L+R on the Switch, F8 on the PC)
     src/gamer_picture.cpp  # pokersmash-nx (2026-11-25): the gamer picture from a Switch user's icon (keys off here)
     src/shader_prep_screen.cpp  # S4ep2-XBLA-nx: the "Preparing shaders" screen (s4ep2_prepare_shaders_list)
@@ -580,11 +581,6 @@ set(RENUT_SOURCES
     src/cpu/banjo_forms_selfcheck.cpp
     # blur-nx (2026-11-11, port 90): timings of a few processor forms at boot (blur_microbench, off).
     src/cpu/blur_microbench.cpp
-    # katamari-nx (2026-11-01): diagnostic of the game state's stage fields (katamari_diag_game_state, off).
-    src/cpu/katamari_stage_diag.cpp
-    # renut-ultimate (2026-11-23): the movies (data/movie/*.wmv) by FFmpeg's WMV3 decoder, or nxvideo (NVDEC) when the
-    # installer re-encoded them to H.265: vivapinata-nx's / banjo-nx's / culdcept-nx's hook at Katamari's addresses.
-    src/cpu/katamari_wmv_ffmpeg.cpp
     # katamari-nx: the native copies of hot game functions (banjo_hot_guest.cpp and its shards), from this game's PC
     # profile (docs/katamari-notes.md, "Hot functions"): src/cpu/hot/localized.txt and hand.txt.
     src/cpu/banjo_hot_guest.cpp
@@ -643,6 +639,8 @@ add_custom_target(renut_build_stamp
     BYPRODUCTS "${RENUT_BUILD_STAMP_DIR}/build_stamp.h"
     VERBATIM)
 add_dependencies(renut renut_build_stamp)
+target_include_directories(renut PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../sdk/thirdparty")  # crypto/sha256.h
+set_source_files_properties(../sdk/thirdparty/crypto/sha256.cpp PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
 target_include_directories(renut PRIVATE "${RENUT_BUILD_STAMP_DIR}")
 set_source_files_properties(src/build_stamp.cpp PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
 
@@ -667,6 +665,8 @@ endif()
 option(BANJO_RENUT_RENDERER "Build Renut's native renderer in (banjo_renderer = renut)" ON)
 if(BANJO_RENUT_RENDERER)
     include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/banjo_renut_gpu.cmake")
+else()
+    target_sources(renut PRIVATE src/no_renderer.cpp)
 endif()
 
 # pgr4-nx (2026-12-11, the user: "please add this" (blacklight_reswitch's LSFG frame generation), "this will be another
@@ -1527,12 +1527,6 @@ foreach(_dep imgui xxhash renderdoc)
     endif()
 endforeach()
 
-# renut-ultimate (2026-11-23; vivapinata-nx's / banjo-nx's / culdcept-nx's block, credit them): src/cpu/katamari_wmv_ffmpeg.cpp
-# calls FFmpeg's WMV3 decoder itself (sdk/thirdparty/FFmpeg/config.h switches it on: config_masseffect_wmv3.h).
-if(TARGET libavcodec)
-    target_link_libraries(renut PRIVATE libavcodec libavutil)
-endif()
-
 # Base port 259 (rr6-nx / sasrt-nx, 2026-11-21; culdcept-nx's nxvideo): the H.265 movies' decoder on the Switch's NVDEC,
 # tools/switch/nxvideo: devkitPro's switch-ffmpeg 7.1 (built with averne's nvtegra backend) linked with the shim into one
 # object whose only global symbols are nxv_*, so FFmpeg 7.1's names never meet the SDK's FFmpeg (the XMA audio). Made
@@ -1768,7 +1762,7 @@ if(REXGLUE_PLATFORM_SWITCH)
                      "${CMAKE_CURRENT_SOURCE_DIR}/katamari_switch_defaults.toml"
                      "${CMAKE_CURRENT_SOURCE_DIR}/katamari_switch.toml")
     endif()
-    set(RENUT_ICON "${CMAKE_CURRENT_SOURCE_DIR}/../tools/switch/icon/katamari_icon.jpg")
+    set(RENUT_ICON "${CMAKE_CURRENT_SOURCE_DIR}/../tools/switch/icon/halowars_icon.jpg")
     set(RENUT_ICON_ARG)
     if(EXISTS "${RENUT_ICON}")
         set(RENUT_ICON_ARG ICON "${RENUT_ICON}")

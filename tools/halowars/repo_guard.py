@@ -18,7 +18,7 @@ GAME_TYPES = (
     ".dksh", ".ucode", ".mesp", ".mesp.idx", ".xsh", ".xpso", ".lz4b", ".hevc",  # made from game data
 )
 IMAGE_TYPES = (".png", ".jpg", ".jpeg", ".ico", ".bmp", ".webp", ".gif", ".tga", ".dds")
-ALLOWED_IMAGES = set()  # our own artwork, listed one by one
+ALLOWED_IMAGES = {"app/icon/app.ico", "tools/switch/icon/halowars_icon.jpg"}  # our own artwork, listed one by one
 SIGNATURES = (
     (b"XEX", "an Xbox 360 executable"),
     (b"BIK", "a Bink movie"),

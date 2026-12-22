@@ -764,6 +764,8 @@ const BindInfo* BindList(std::size_t& out_count) {
 // =============================================================================
 void renutMnk_PadConnectMask() {
   g_no_physical_pad = false;
+  // Halo Wars: the address below is another game's. Nothing calls this hook here; it must not write if one ever does.
+  return;
   if (!REXCVAR_GET(mnk_controls)) {
     return;
   }

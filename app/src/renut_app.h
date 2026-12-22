@@ -5,6 +5,7 @@
 #include <rex/filesystem.h>
 #include <rex/platform.h>
 #include <rex/rex_app.h>
+#include <rex/system.h>  // the disc check's message
 #include "renut_engine/overlays/fps_overlay_dialog.h"
 #include "renut_engine/renut_logging.h"
 #include "renut_engine/overlays/renut_logging_overlay.h"
@@ -34,12 +35,10 @@
 #include "renut_engine/gpu/guest/guest_records.h"  // port 679: PrepareBeforeGame
 #endif
 #include "cpu/banjo_enhancements.h"
+#include "halowars_disc_check.h"
 #if defined(KATAMARI_BUILTIN_CONFIG)
 #include "katamari_builtin_config.h"  // generated from app/katamari_switch_defaults.toml and katamari_switch.toml (CMake)
 #endif
-namespace katamari::stage_diag {
-void Start();  // src/cpu/katamari_stage_diag.cpp
-}
 namespace blur::small_alloc {
 void Enable();  // blur-nx (2026-11-17, #220; renut-ultimate port 151): src/blur_small_alloc.cpp, after setup
 }
@@ -287,8 +286,6 @@ public:
         renut::dlc::InstallPackages(runtime());
         // One log line with every enhancement and whether it is active (src/cpu/banjo_enhancements.h).
         banjo::LogEnhancements();
-        // katamari-nx (2026-11-01): katamari_diag_game_state (off): the stage fields of the game state, as they change.
-        katamari::stage_diag::Start();
         // PC: function-level CPU profile (banjo_pc_profile_s = N seconds per report; 0 = off; from futari-nx).
         banjo::pc_profiler::Start();
         // Switch: per-thread CPU accounting, the optional sampler and the stall watchdog.
@@ -421,9 +418,11 @@ public:
             // katamari-nx (2026-11-01): banjo_renderer = "emulated" creates no app dialogs (OnCreateDialogs), so no
             // wizard: the paths as given (the command line / the toml).
             renut::dlc::SetUserDataRoot(defaults.user_data_root);
+            RequireDisc(defaults);
             return rex::ReXApp::OnFinalizePaths(defaults, std::move(resume));
         }
         path_wizard_->Init(app_name_, defaults, [resume](rex::PathConfig resolved) {
+            RequireDisc(resolved);
             renut::dlc::SetUserDataRoot(resolved.user_data_root);
             resume(resolved);
             });
@@ -434,12 +433,24 @@ public:
         const rex::PathConfig& defaults,
         std::function<void(rex::PathConfig)> resume) override
     {
+        RequireDisc(defaults);
         StartRenutRenderer();
         return rex::ReXApp::OnFinalizePaths(defaults, std::move(resume));
     }
 #endif
 
 private:
+    // Stops with a message unless the folder holds the one version this program was translated from.
+    static void RequireDisc(const rex::PathConfig& paths) {
+        const std::string problem = halowars::DiscProblem(paths.game_data_root);
+        if (problem.empty()) return;
+        REXLOG_ERROR("[halowars] {}", problem);
+        std::fprintf(stderr, "%s\n", problem.c_str());
+        if (!std::getenv("HALOWARS_NO_DIALOG"))  // set by the tests
+            rex::ShowSimpleMessageBox(rex::SimpleMessageBoxType::Error, problem);
+        std::_Exit(1);
+    }
+
     std::string      app_name_;
 #if !REX_PLATFORM_SWITCH
     PathSetupWizard* path_wizard_ = nullptr;
