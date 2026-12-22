@@ -5,6 +5,7 @@
 #include "renut_engine/gpu/render/resolved_va_table.h"  // port 618
 #include "renut_engine/gpu/render/untile_row.h"  // port 530
 #include "renut_engine/gpu/render/alt_resolve_rule.h"  // port 972
+#include "renut_engine/gpu/render/superseded_resolve.h"  // halowars-nx
 #include <rex/latched_switch.h>  // port 459
 #include <rex/kernel/xboxkrnl/io_hooks.h>  // pgr3-nx (2026-12-03): WaitAsyncReadsOver
 #include "renut_engine/gpu/stage_census.h"  // blur-nx (2026-11-17, the Renut audit's census)
@@ -2844,10 +2845,40 @@ uint64_t g_texture_epoch = 1;  // banjo-nx (2026-10-19, CPU proposal 2)
 uint64_t g_layout_epoch = 1;   // banjo-nx (2026-10-26): see textures.h
 uint64_t g_depth_epoch = 1;    // banjo-nx (2026-10-19, render-thread proposal 3)
 
+// halowars-nx: the resolve destinations whose memory another header's resolve has taken since (superseded_resolve.h). They
+// were kept for good (banjo_renut_keep_gpu_written): a mission filled three quarters of the bindless table in 5 minutes.
+namespace {
+void ReleaseSupersededResolvesLocked() {
+  std::vector<u32> gone;
+  for (const auto &[va, t] : g_textures) {
+    if (!t || !t->render_target)
+      continue;
+    const u32 page = t->desc[1] >> 12;
+    const auto owner = g_resolve_targets.find(page);
+    const auto words = g_depth_words.find(page);
+    const bool owns = owner == g_resolve_targets.end() || owner->second == t.get() ||
+                      (words != g_depth_words.end() && words->second == t.get());
+    if (SupersededResolve(t->render_target, owns, g_frame, t->used_frame))
+      gone.push_back(va);
+  }
+  for (u32 va : gone)
+    ReleaseHostTextureLocked(va);
+  static uint64_t total = 0, reported = 0;
+  total += gone.size();
+  if (g_frame - reported >= 1800) {
+    reported = g_frame;
+    RGPU_INFO("[renut] {} superseded resolve destinations released so far; {} textures kept, {} of {} slots in use",
+              total, g_textures.size(), Video::TextureSlotsInUseLocked(), kTextureDescriptorCount);
+  }
+}
+}  // namespace
+
 void AdvanceTextureFrameLocked() {
   ++g_frame;
   g_texture_frame = g_frame;
   ApplyUnlocksLocked();
+  if (g_frame % kSupersededCheckFrames == 0)  // halowars-nx
+    ReleaseSupersededResolvesLocked();
   if (g_frame % kEvictCheckFrames == 0)
     EvictIdleTexturesLocked();
   // banjo-nx: banjo_renut_memory_policy. Every kColdCheckFrames frames, and under pressure every second.
@@ -3158,7 +3189,8 @@ void ReleaseHostTextureLocked(u32 texture_va) {
   auto it = g_textures.find(texture_va);
   if (it == g_textures.end())
     return;
-  Retire(*it->second);
+  if (it->second)  // halowars-nx: a lookup alone (TextureSlot) leaves an empty entry, which the evictions list too
+    Retire(*it->second);
   if (TextureMemo &memo = TextureMemoFor(texture_va); memo.va == texture_va)
     memo = {};
   g_textures.erase(it);
