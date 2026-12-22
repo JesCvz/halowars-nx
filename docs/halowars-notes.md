@@ -57,3 +57,10 @@ If a pass stops partway, the next build keeps the half-processed files ("1 modul
 
 `non_volatile_as_local`, `non_argument_as_local` and `elide_lr_stores` make the code faster, but need an audit of
 this game's calling convention first (`tools/read_before_write.py`, `tools/non_argument_audit.py`).
+
+## First starts on Windows (emulated graphics)
+
+- The first start stopped at 0x826E6910, a function named only in a virtual table: `tools/halowars/pointer_functions.py` found 97.
+- With them, four starts of four reached the main menu, and one went on into the tutorial with working controls, at 30 fps.
+- Test builds: `RENUT_POST_TO=1` stops the speed passes after the first. The code is slower, not different.
+- Open: part of the tutorial's terrain is drawn black or in false colours; the log repeats an "invalid" texture fetch constant.

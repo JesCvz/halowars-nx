@@ -58,6 +58,18 @@
 #include <rex/ppc/vec_matrix.h>  // and VecMatRow
 #include "cpu/hot/renut_pack.h"  // port 687: renut::pack::Pack2101010 (tools/pack2101010_neon.py)
 
+// Halo Wars: the speed passes (tools/single_floats.py, vec_byteswap.py) define these in the generated header. A test build
+// that stops the passes early (RENUT_POST_TO) has none of them.
+#ifndef REX_FADDS
+#define REX_FADDS(a, b) double(float((a) + (b)))
+#endif
+#ifndef REX_FMULS
+#define REX_FMULS(a, b) double(float((a) * (b)))
+#endif
+#ifndef REX_BSWAP128
+#define REX_BSWAP128(v) simde_mm_shuffle_epi8((v), simde_mm_load_si128((simde__m128i*)VectorMaskL))
+#endif
+
 // katamari-nx: the in-run A/B's target in its off half (renut_engine/gpu/banjo_renut_tuning.cpp).
 #if defined(SSASR_NO_AB)
 #include "renut_engine/gpu/ssasr_no_ab.h"

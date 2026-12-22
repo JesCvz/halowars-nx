@@ -3,7 +3,8 @@
 An unofficial, work-in-progress port of Halo Wars (Xbox 360) to the Nintendo Switch, for consoles that run homebrew.
 The game's code is translated to C++ ahead of time and compiled. It is not an emulator.
 
-**Status: not playable.** The game code translates, but no version has run yet, on Windows or on the Switch.
+**Status: not playable yet.** On Windows, with emulated Xbox graphics (a reference only), the game reaches its menus and
+the tutorial. The native renderer and the Switch version do not run yet.
 
 ## No game files here
 
