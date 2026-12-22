@@ -168,8 +168,8 @@ enum class TexelConversion : u8 {
   R10G10B10A2,   // expanded to RGBA16 UNORM: the _AS_16_16_16_16 form, and 2_10_10_10 with renut_format_10bit_exact
                  // off (sasrt-nx (2026-11-11, port 75; its formats batch, rows 6, 8, 10, 74, 93): on, 2_10_10_10 is
                  // copied as it is into R10G10B10A2_UNORM; its audit's finding 8)
-  R11G11B10,     // Fmt11_11_10: R 11, G 11, B 10 bits, UNORM, to RGBA16 UNORM
-  R10G11B11,     // Fmt10_11_11: R 10, G 11, B 11 bits, UNORM, to RGBA16 UNORM
+  R11G11B10,     // Fmt10_11_11 (halowars-nx: named from the high end): R 11, G 11, B 10 bits, UNORM, to RGBA16 UNORM
+  R10G11B11,     // Fmt11_11_10 (halowars-nx): R 10, G 11, B 11 bits, UNORM, to RGBA16 UNORM
   Depth24,       // Fmt24_8 / Fmt24_8_Float: depth in the high 24 bits, to R32_FLOAT
   CTX1,          // 4x4 blocks of two-component (normal map) data, decoded to R8G8
   DXT3A_1111,    // halowars-nx: 4x4 blocks of 4 bits a texel, each a channel (one_bit_blocks.h), decoded to RGBA8

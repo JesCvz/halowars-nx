@@ -3,6 +3,7 @@
  */
 #include "renut_engine/gpu/render/format.h"
 #include "renut_engine/gpu/render/one_bit_blocks.h"  // halowars-nx
+#include "renut_engine/gpu/render/packed_rgb.h"  // halowars-nx
 
 #include "renut_engine/gpu/backend/backend.h"      // banjo-nx (2026-10-19): IsDeko3D
 #include "renut_engine/gpu/banjo_renut_tuning.h"  // banjo-nx (2026-10-19): Depth24On
@@ -319,10 +320,10 @@ TextureFormatInfo GetTextureFormatInfo(GpuTextureFormat format, bool is_signed) 
     return expand(F::R16G16B16A16_UNORM, C::R10G10B10A2, 4, 8);
   case T::Fmt11_11_10:
   case T::Fmt11_11_10_As16_16_16_16:
-    return expand(F::R16G16B16A16_UNORM, C::R11G11B10, 4, 8);
+    return expand(F::R16G16B16A16_UNORM, C::R10G11B11, 4, 8);  // halowars-nx: was R11G11B10 (packed_rgb.h)
   case T::Fmt10_11_11:
   case T::Fmt10_11_11_As16_16_16_16:
-    return expand(F::R16G16B16A16_UNORM, C::R10G11B11, 4, 8);
+    return expand(F::R16G16B16A16_UNORM, C::R11G11B10, 4, 8);  // halowars-nx: was R10G11B11
   case T::FmtDXT1:
   case T::FmtDXT1_As16_16_16_16:
     return bc(F::BC1_UNORM, 8);
@@ -454,14 +455,9 @@ void ConvertTexels(TexelConversion conversion, const uint8_t *src, uint8_t *dst,
   case TexelConversion::R10G10B10A2:
   case TexelConversion::R11G11B10:
   case TexelConversion::R10G11B11: {
-    uint32_t bits[4];
-    if (conversion == TexelConversion::R10G10B10A2) {
-      bits[0] = 10, bits[1] = 10, bits[2] = 10, bits[3] = 2;
-    } else if (conversion == TexelConversion::R11G11B10) {
-      bits[0] = 11, bits[1] = 11, bits[2] = 10, bits[3] = 0;
-    } else {
-      bits[0] = 10, bits[1] = 11, bits[2] = 11, bits[3] = 0;
-    }
+    uint32_t bits[4] = {10, 10, 10, 2};
+    if (conversion != TexelConversion::R10G10B10A2)  // halowars-nx: the widths of guest formats 16 and 17
+      PackedRgbBits(conversion == TexelConversion::R11G11B10 ? 16 : 17, bits);
     for (uint32_t i = 0; i < count; ++i, src += 4, dst += 8) {
       uint32_t v;
       std::memcpy(&v, src, 4);
