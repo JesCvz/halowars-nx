@@ -238,4 +238,23 @@ void MaybeReportMemory() {
             pipelines.built, pipelines.prebuilt_unused, pipelines.listed, pipelines.waiting, pipelines.released);
 }
 
+// halowars-nx: how many of the bytes from 'data' on can be read (the frame captures' guest dumps: a stale fetch constant
+// names memory the game has freed). All of them where it is not known.
+size_t ReadableBytes(const void *data, size_t bytes) {
+#if defined(_WIN32)
+  const auto *const begin = static_cast<const char *>(data);
+  size_t done = 0;
+  while (done < bytes) {
+    MEMORY_BASIC_INFORMATION info;
+    if (!VirtualQuery(begin + done, &info, sizeof(info)) || info.State != MEM_COMMIT ||
+        (info.Protect & (PAGE_NOACCESS | PAGE_GUARD)))
+      return done;
+    done = size_t(static_cast<const char *>(info.BaseAddress) + info.RegionSize - begin);
+  }
+#else
+  (void)data;
+#endif
+  return bytes;
+}
+
 } // namespace renut::gpu

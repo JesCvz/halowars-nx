@@ -22191,11 +22191,6 @@ uint32_t S4DumpTextureLocked(plume::RenderTexture *tex, HostSurface *surface, Ho
     g_index += fmt::format("  (no texture: {})\n", label);
     return 0;
   }
-#if defined(PLUME_DEKO3D)
-  if (!IsDeko3DSw()) {
-    g_index += "  (not deko3d: images are not read back)\n";
-    return 0;
-  }
   if (surface && surface->texture.get() != tex)
     surface = nullptr;
   if (owner && owner->texture.get() != tex)
@@ -22209,14 +22204,44 @@ uint32_t S4DumpTextureLocked(plume::RenderTexture *tex, HostSurface *surface, Ho
     g_index += fmt::format("  image {} (unchanged since read back): {}\n", it->second.image, label);
     return it->second.image;
   }
-  const auto *t = static_cast<const plume::Deko3DTexture *>(tex);
   const uint32_t n = ++g_images;
   g_dumped[tex] = {v, n};
-  if (!t->valid) {
-    g_index += fmt::format("image {}: {} | invalid texture\n", n, label);
-    return n;
+  plume::RenderTextureDesc d;
+#if defined(PLUME_DEKO3D)
+  if (IsDeko3DSw()) {
+    const auto *t = static_cast<const plume::Deko3DTexture *>(tex);
+    if (!t->valid) {
+      g_index += fmt::format("image {}: {} | invalid texture\n", n, label);
+      return n;
+    }
+    d = t->desc;
+  } else
+#endif
+  {
+    // halowars-nx: the other renderers' images too, as their owner describes them (not combined depth and stencil).
+    d.dimension = plume::RenderTextureDimension::TEXTURE_2D;
+    d.depth = d.mipLevels = d.arraySize = 1;
+    if (surface) {
+      d.width = surface->width;
+      d.height = surface->height;
+      d.format = surface->format;
+      d.multisampling.sampleCount = surface->samples;
+    } else if (owner) {
+      d.width = owner->alloc_width;
+      d.height = owner->alloc_height;
+      d.format = owner->host_format;
+      d.mipLevels = owner->mip_levels;
+      if (owner->stacked || owner->dimension == TextureDimension::Cube)
+        d.arraySize = owner->depth;
+      else if (owner->dimension == TextureDimension::Tex3D)
+        d.dimension = plume::RenderTextureDimension::TEXTURE_3D;
+    }
+    if (!d.width || !d.height || d.format == plume::RenderFormat::UNKNOWN || d.format == plume::RenderFormat::D32_FLOAT ||
+        d.format == plume::RenderFormat::D32_FLOAT_S8_UINT) {
+      g_index += fmt::format("image {}: {} | not read back (host fmt {})\n", n, label, int(d.format));
+      return n;
+    }
   }
-  const plume::RenderTextureDesc &d = t->desc;
   std::string line = fmt::format("image {}: {} | {:p} {}x{}x{} levels {} layers {} host fmt {} samples {} dim {}", n, label,
                                  static_cast<const void *>(tex), d.width, d.height, d.depth, d.mipLevels, d.arraySize,
                                  int(d.format), u32(d.multisampling.sampleCount), int(d.dimension));
@@ -22318,12 +22343,6 @@ uint32_t S4DumpTextureLocked(plume::RenderTexture *tex, HostSurface *surface, Ho
   g_bound.framebuffer = nullptr;  // the copies ended any render pass
   g_index += line + fmt::format(" | {} parts\n", parts);
   return n;
-#else
-  (void)surface;
-  (void)owner;
-  g_index += fmt::format("  (not a deko3d build: {})\n", label);
-  return 0;
-#endif
 }
 
 uint32_t S4DumpSurfaceLocked(HostSurface *t, const std::string &why) {
@@ -22333,6 +22352,7 @@ uint32_t S4DumpSurfaceLocked(HostSurface *t, const std::string &why) {
 }
 
 // Guest memory a draw reads (vertex streams, indices): its bytes as they are now, once per address, size and content.
+size_t ReadableBytes(const void *data, size_t bytes);  // halowars-nx: backend/memory_report.cpp
 std::string S4DumpGuestLocked(u32 address, u32 bytes, const char *what) {
   using namespace s4cap;
   static std::unordered_map<uint64_t, uint32_t> seen;  // (address, size, hash) -> blob
@@ -22346,7 +22366,9 @@ std::string S4DumpGuestLocked(u32 address, u32 bytes, const char *what) {
   const u8 *p = address ? AddressPtr(address) : nullptr;
   if (!p || !bytes)
     return fmt::format("{} {:08X} {} bytes: not readable", what, address, bytes);
-  const u32 take = std::min<u32>(bytes, 4u << 20);
+  const u32 take = u32(ReadableBytes(p, std::min<u32>(bytes, 4u << 20)));  // halowars-nx: only what is mapped
+  if (!take)
+    return fmt::format("{} {:08X} {} bytes: not mapped", what, address, bytes);
   const uint64_t hash = XXH3_64bits(p, take);
   const uint64_t key = hash ^ (uint64_t(address) << 32) ^ take;
   if (auto it = seen.find(key); it != seen.end())
@@ -22359,7 +22381,7 @@ std::string S4DumpGuestLocked(u32 address, u32 bytes, const char *what) {
   std::vector<u8> out(p, p + take);
   Queue(g_dir / fmt::format("guest_{:04}_{:08X}.bin.zst", n, address), std::move(out));
   return fmt::format("{} {:08X} {} bytes: guest blob {} (hash {:016X}){}", what, address, bytes, n, hash,
-                     take < bytes ? " (first 4 MB)" : "");
+                     take < bytes ? fmt::format(" (first {} bytes)", take) : "");
 }
 
 // The slot fence has been waited: the readbacks to the writer.
@@ -22550,7 +22572,10 @@ void S4CaptureDrawLocked(const GuestDevice &device, const DrawCall &call, const 
     s4cap::g_records.insert(s4cap::g_records.end(), b, b + bytes);
   };
   put(&head, sizeof(head));
-  put(device.Bytes(0), d3d::kDeviceAllocSize);
+  // halowars-nx: a queued draw's snapshot can be shorter than the device; zeros for what is not mapped.
+  const size_t device_bytes = ReadableBytes(device.Bytes(0), d3d::kDeviceAllocSize);
+  put(device.Bytes(0), device_bytes);
+  s4cap::g_records.resize(s4cap::g_records.size() + (d3d::kDeviceAllocSize - device_bytes));
   for (u32 r = 0; r < 256; ++r)
     put(vs_constants.Register(r), 16);
   for (u32 r = 0; r < 256; ++r)
