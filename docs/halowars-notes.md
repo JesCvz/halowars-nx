@@ -32,6 +32,21 @@ leads. They still have to be checked one by one.
 `app/overrides.toml` lists every function with its evidence: 20 small ones reached through virtual tables, 4 targets
 of tail jumps, 6 callbacks whose address the game builds in code, and 2 that the generator had cut in two.
 
+### Calling convention
+
+- `tools/cc_entry_census.py`: "none", as the passes require (39,265 functions).
+- `tools/cc_exit_census.py`: 18 of 28,796 indirect call sites. 17 are the debug trap `twi 31,r0,22`. The other
+  (0x826ED7C0, r8) is exception data after a call at 0x826ED914 that never returns, read as code: 0x82089B68 is an address.
+
+Both ran on a copy of the generated code taken partway through the passes.
+
+### Lists of the kit's first game
+
+`app/src/cpu/hot/*.txt` and `banjo_hot_opt.inc` held Beautiful Katamari's addresses. `prefetch_ahead.py` applied 78 of
+its rules to Halo Wars without a word, and `localize_native.py` stopped on its list. They are empty until we measure this game.
+
+The app's build target runs the translator and every pass by itself. Never run them by hand while it builds.
+
 ## Left off for now
 
 `non_volatile_as_local`, `non_argument_as_local` and `elide_lr_stores` make the code faster, but need an audit of
