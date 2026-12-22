@@ -31311,6 +31311,16 @@ static void ResolveTargetsLockedImpl(const u32 *targets, u32 flags, const ClearR
           exp_bias += 5;
         }
       }
+      // halowars-nx: Direct3D 12's shaders leave the target's own exponent bias out (shader_common.h banjoTrim), and a
+      // slice other than 0 is copied without the resolve's. Both go to the fetch instead, whose exponent adjust takes them
+      // back (Halo Wars' shadow cascades: 5 + 11 - 16), so nothing leaves the half floats' range.
+      if (!IsVulkan() && !IsDeko3D() && !Mua2ScaledFixed16(surface) && IsFixed16Surface(surface) &&
+          dest->host_format == surface->format) {
+        if (const int target_bias = int32_t(u32(surface->color_info_word) << 6) >> 26) {
+          mua2_offset = target_bias + exp_bias;
+          exp_bias = 0;
+        }
+      }
       dest->mua2_exp_offset = int8_t(std::max(-64, std::min(63, mua2_offset)));
       if (Mua2ScaledFixed16(surface)) [[unlikely]] {
         static uint32_t logged = 0;
