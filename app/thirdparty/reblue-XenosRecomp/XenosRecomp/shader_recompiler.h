@@ -76,6 +76,10 @@ struct ShaderRecompiler : StringBuffer
     // from the vertex index) reads memory rather than the per-vertex input layout. Vertex fetch
     // results do not count: the fetches of a clause all index by the value they start with.
     bool vertexIndexOverwritten = false;
+    // halowars-nx: a vertex fetch has loaded r0.x. The fetches after it still index by the value they started with, until
+    // an instruction with the wait bit of its exec's sequence: that one and those after it see the loaded value (Halo
+    // Wars' menu text loads the number of its transform into r0.x, waits, and fetches the transform by it).
+    bool vertexIndexFetched = false;
     // Whether the last full vertex fetch (whose index mini fetches reuse) indexed by the vertex index.
     bool lastFullFetchByVertexIndex = true;
     // Whether the last full vertex fetch has its constant, stride and format in the microcode

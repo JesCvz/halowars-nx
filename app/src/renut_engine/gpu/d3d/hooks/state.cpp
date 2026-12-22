@@ -1058,13 +1058,13 @@ BANJO_RENUT_HOOK(sub_82200348, D3DDevice_SetRenderTarget_hook);  // D3DDevice_Se
 BANJO_RENUT_HOOK(sub_82200690, D3DDevice_SetDepthStencilSurface_hook);  // D3DDevice_SetDepthStencilSurface  // halowars-nx: only writer of device+0x30A8
 BANJO_RENUT_HOOK(sub_821FD768, D3D_SetSurfaceInfo_hook);  // D3D_SetSurfaceInfo  // halowars-nx: device and surface; sets the full viewport and scissor; called by both target setters
 BANJO_RENUT_HOOK(sub_82215F18, D3DDevice_SetPredication_hook);  // D3DDevice_SetPredication  // halowars-nx: writes device+12708, +12712 and +12716; called with a mask before the swap
-BANJO_RENUT_HOOK_SHARED(sub_8220F3C8, D3DDevice_SetCommandBufferPredication_hook);  // D3DDevice_SetCommandBufferPredication  // halowars-nx: writes device+12716 and the recording buffer's flag 64
+BANJO_RENUT_HOOK(sub_8220F3C8, D3DDevice_SetCommandBufferPredication_hook);  // D3DDevice_SetCommandBufferPredication  // halowars-nx: writes device+12716 and the recording buffer's flag 64
 BANJO_RENUT_HOOK(sub_822072C0, D3DDevice_SetShaderGPRAllocation_hook);  // D3DDevice_SetShaderGPRAllocation  // halowars-nx: 0,0 becomes 64,64; writes device+10920
 BANJO_RENUT_HOOK(sub_82206060, D3D_CleanupGprAllocationSetup_hook);  // D3D_CleanupGprAllocationSetup  // halowars-nx: allocates 8 KB for the GPR packets, kept at device+13780
 BANJO_RENUT_HOOK(sub_8220A300, D3DDevice_SetScreenExtentQueryMode_hook);  // D3DDevice_SetScreenExtentQueryMode  // halowars-nx: an event write of 15, a flag of device+10943 for mode 1
 BANJO_RENUT_HOOK(sub_8220A398, D3DDevice_UnsetAll_hook);  // D3DDevice_UnsetAll  // halowars-nx: sets every target, shader and stream back to none or default
 BANJO_RENUT_UNHOOKED_HOOK(sub_824DE3C0, D3D_ResetAllState_hook);  // D3D_ResetAllState  // halowars-nx: not linked: no function of the library does this
-BANJO_RENUT_UNHOOKED_HOOK_SHARED(sub_82634B90, D3D_InvalidateConstants_hook);  // D3D_InvalidateConstants  // halowars-nx: not linked: no function of the library does this
+BANJO_RENUT_UNHOOKED_HOOK(sub_82634B90, D3D_InvalidateConstants_hook);  // D3D_InvalidateConstants  // halowars-nx: not linked: no function of the library does this
 BANJO_RENUT_HOOK(sub_8220BC98, D3DDevice_BlockUntilIdle_hook);  // D3DDevice_BlockUntilIdle  // halowars-nx: inserts a fence, waits for the last fence at device+10908
 // Through a thunk (j_D3DDevice_SetRenderTarget 0x82636EC8).
 BANJO_RENUT_UNHOOKED_HOOK(sub_82636EC8, D3DDevice_SetRenderTarget_hook);  // D3DDevice_SetRenderTarget_Thunk  // halowars-nx: not linked: no function of the library does this

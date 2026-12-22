@@ -20,7 +20,7 @@
 // switch, OFF by default: on, every game shader and the geometry shaders get three more interpolators (every shader
 // package and DKSH cache made again).
 #ifndef RENUT_INTERPOLATOR_COLOR2_4
-#define RENUT_INTERPOLATOR_COLOR2_4 0
+#define RENUT_INTERPOLATOR_COLOR2_4 1  // halowars-nx: three of its shaders use COLOR2
 #endif
 
 #endif  // RENUT_INTERPOLATORS_H

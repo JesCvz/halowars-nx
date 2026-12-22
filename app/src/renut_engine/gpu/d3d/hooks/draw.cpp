@@ -143,6 +143,7 @@ bool ReadVector4(u32 va, float out[4]) {
 // void D3DDevice_DrawVertices(D3DDevice*, D3DPRIMITIVETYPE, UINT StartVertex,
 //                             UINT VertexCount) [0x821FB880]
 void D3DDevice_DrawVertices_hook(u32 device, u32 primitive, u32 start_vertex, u32 vertex_count) {
+  native::ApplyRing(native::DeviceAt(device));  // halowars-nx
   if (!Active())
     return;
   DrawCall call;
@@ -159,6 +160,7 @@ void D3DDevice_DrawVertices_hook(u32 device, u32 primitive, u32 start_vertex, u3
 //                                    UINT StartIndex, UINT IndexCount) [0x8263F358]
 void D3DDevice_DrawIndexedVertices_hook(u32 device, u32 primitive, u32 base_vertex,
                                         u32 start_index, u32 index_count) {
+  native::ApplyRing(native::DeviceAt(device));  // halowars-nx
   if (!Active())
     return;
   DrawCall call;
@@ -181,6 +183,7 @@ void D3DDevice_DrawIndexedVertices_hook(u32 device, u32 primitive, u32 base_vert
 // tessellated on the host (DrawCall::tessellation).
 void D3DDevice_DrawIndexedTessellatedVertices_hook(u32 device, u32 primitive, u32 base_vertex,
                                                    u32 start_index, u32 index_count) {
+  native::ApplyRing(native::DeviceAt(device));  // halowars-nx
   if (!Active())
     return;
   DrawCall call;
@@ -200,6 +203,7 @@ void D3DDevice_DrawIndexedTessellatedVertices_hook(u32 device, u32 primitive, u3
 //     UINT PatchCount) [0x82205440]: patches one after the other, no index buffer (the game sets none). The renderer
 // takes the first patch from base_vertex (PrepareTessellation).
 void D3DDevice_DrawTessellatedVertices_hook(u32 device, u32 primitive, u32 start_vertex, u32 patch_count) {
+  native::ApplyRing(native::DeviceAt(device));  // halowars-nx
   if (!Active())
     return;
   DrawCall call;
@@ -217,6 +221,7 @@ void D3DDevice_DrawTessellatedVertices_hook(u32 device, u32 primitive, u32 start
 //                               const void *pVertexStreamZeroData, UINT Stride) [0x821FD698]
 void D3DDevice_DrawVerticesUP_hook(u32 device, u32 primitive, u32 vertex_count, u32 data,
                                    u32 stride) {
+  native::ApplyRing(native::DeviceAt(device));  // halowars-nx
   if (!Active() || !data)
     return;
   DrawCall call;
@@ -237,6 +242,7 @@ void D3DDevice_DrawVerticesUP_hook(u32 device, u32 primitive, u32 vertex_count, 
 void D3DDevice_DrawIndexedVerticesUP_hook(u32 device, u32 primitive, u32 min_vertex,
                                           u32 num_vertices, u32 index_count, u32 index_data,
                                           u32 index_format, u32 vertex_data, u32 stride) {
+  native::ApplyRing(native::DeviceAt(device));  // halowars-nx
   if (!Active() || !index_data || !vertex_data)
     return;
   // deadpool-nx (deadpool_up_min_vertex): the vertices the indices can name only (D3D: MinVertexIndex <= every index <
@@ -269,6 +275,7 @@ void D3DDevice_DrawIndexedVerticesUP_hook(u32 device, u32 primitive, u32 min_ver
 // device, so the draw's state is captured now and its vertices copied at the
 // device's next hook (FlushDeferredVertices).
 u32 D3DDevice_BeginVertices_hook(u32 device, u32 primitive, u32 vertex_count, u32 stride) {
+  native::ApplyRing(native::DeviceAt(device));  // halowars-nx
   const u64 bytes = u64(vertex_count) * stride;
   if (!bytes || bytes > VerticesScratchSize())
     return 0;
@@ -669,6 +676,22 @@ void D3DDevice_SetPixelShader_hook(u32 device, u32 shader) {
   native::SetPixelShader(native::DeviceAt(device), shader);
 }
 
+// halowars-nx: void SetShaders(D3DDevice*, D3DVertexShader*, D3DPixelShader*, const DWORD Constants[40]) [0x82397C70]: the
+// game's own way to switch both shaders, from its material code: it writes their load packets into the ring, and stops
+// the game (KeBugCheck 0xF5) unless the original SetVertexShader's state agrees. Constants: the booleans and loop
+// constants of both shaders, in the device's order; none: zeros.
+void SetShaders_hook(u32 device, u32 vertex_shader, u32 pixel_shader, mapped_u32 constants) {
+  native::Device d = native::DeviceAt(device);
+  if (!d)
+    return;
+  native::ApplyRing(d);
+  native::SetVertexShader(d, vertex_shader);
+  native::SetPixelShader(d, pixel_shader);
+  for (u32 i = 0; i < 40; ++i)
+    d.SetW(0x2780 + i * 4, constants ? u32(constants[i]) : 0);
+  d.Dirty(4, u64(1) << 56);
+}
+
 } // namespace
 
 BANJO_RENUT_HOOK(sub_82204C00, D3DDevice_DrawVertices_hook);  // D3DDevice_DrawVertices  // halowars-nx: state flush, then a draw from r4 primitive, r5 start, r6 count
@@ -693,6 +716,7 @@ REXCVAR_DEFINE_BOOL(deadpool_begin_indexed_record, true, "Banjo/Enhancements",
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
 BANJO_RENUT_HOOK_RAW(sub_82204640) {  // halowars-nx: reads the same nine arguments, the last at sp+84
   const u32 device = ctx.r3.u32;
+  native::ApplyRing(native::DeviceAt(device));  // halowars-nx
   const u32 primitive = ctx.r4.u32;
   const i32 base_vertex = i32(ctx.r5.u32);
   const u32 num_vertices = ctx.r6.u32;
@@ -753,7 +777,7 @@ BANJO_RENUT_HOOK_RAW(sub_82204640) {  // halowars-nx: reads the same nine argume
 BANJO_RENUT_HOOK(sub_82209C28, D3DDevice_ClearF_hook);  // D3DDevice_ClearF  // halowars-nx: called by Clear; reads the targets, then draws
 BANJO_RENUT_HOOK(sub_82209B68, D3DDevice_Clear_hook);  // D3DDevice_Clear  // halowars-nx: unpacks a packed colour, then ClearF once a rectangle
 BANJO_RENUT_HOOK(sub_82207AD8, D3DDevice_Resolve_hook);  // D3DDevice_Resolve  // halowars-nx: reads targets, predication and fence; called by Present
-BANJO_RENUT_UNHOOKED_HOOK_SHARED(sub_82246798, D3DDevice_BeginTiling_hook);  // D3DDevice_BeginTiling  // halowars-nx: not linked: no function of the library does this
+BANJO_RENUT_UNHOOKED_HOOK(sub_82246798, D3DDevice_BeginTiling_hook);  // D3DDevice_BeginTiling  // halowars-nx: not linked: no function of the library does this
 BANJO_RENUT_UNHOOKED_HOOK(sub_821E17C0, D3DDevice_EndTiling_hook);  // D3DDevice_EndTiling  // halowars-nx: not linked: no function of the library does this
 // katamari-nx (2026-10-30): XDK 2.0.5632's BeginTiling (sub_824EFBC8: it stores the count at TileCount +0x31C4 and
 // the targets at TilingSurfaces +0x31B0, where the zones put N&B's fields; the game calls it at 0x8271E62C) and
@@ -766,8 +790,9 @@ BANJO_RENUT_UNHOOKED_HOOK_RAW(sub_824F0150) {  // halowars-nx: not linked
   ctx.r3.u64 = EndTilingImpl(ctx.r3.u32, true, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32, ctx.r7.u32, float(ctx.f1.f64),
                              ctx.r9.u32, ctx.r10.u32);
 }
-BANJO_RENUT_HOOK_SHARED(sub_82203CB0, D3DDevice_BeginExport_hook);  // D3DDevice_BeginExport  // halowars-nx: stores the resource's address at device+10392, flushes
-BANJO_RENUT_HOOK_SHARED(sub_82203DD8, D3DDevice_EndExport_hook);  // D3DDevice_EndExport  // halowars-nx: clears device+10392 and gives the resource a fence
+BANJO_RENUT_HOOK(sub_82203CB0, D3DDevice_BeginExport_hook);  // D3DDevice_BeginExport  // halowars-nx: stores the resource's address at device+10392, flushes
+BANJO_RENUT_HOOK(sub_82203DD8, D3DDevice_EndExport_hook);  // D3DDevice_EndExport  // halowars-nx: clears device+10392 and gives the resource a fence
 BANJO_RENUT_HOOK(sub_82214820, D3DDevice_Present_hook);  // D3DDevice_Present  // halowars-nx: keeps the viewport and scissor, resolves the back buffer, calls the swap
 BANJO_RENUT_HOOK(sub_82206F78, D3DDevice_SetVertexShader_hook);  // D3DDevice_SetVertexShader  // halowars-nx: only writer of device+0x3198
 BANJO_RENUT_HOOK(sub_82206B90, D3DDevice_SetPixelShader_hook);  // D3DDevice_SetPixelShader  // halowars-nx: only writer of device+0x3194
+BANJO_RENUT_HOOK(sub_82397C70, SetShaders_hook);  // halowars-nx: the game's own; only 0x825F7F70 calls it

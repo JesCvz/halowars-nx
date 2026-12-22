@@ -4,7 +4,8 @@
 
 Every hook line of app/src/renut_engine/gpu/d3d/hooks names its function in the first comment after it. d3d_map.json
 says where that function is in Halo Wars, or that the game does not have it (address null), or that the game's original
-stays in use ("original": why): both of these become the _UNHOOKED_ form, which compiles and binds nothing. Raw hooks, whose body follows the macro, are placed by hand;
+stays in use ("original": why): both of these become the _UNHOOKED_ form, which compiles and binds nothing. The _SHARED form, which only
+the kit's first game calls, becomes the plain one. Raw hooks, whose body follows the macro, are placed by hand;
 --check compares those too when the line names its function. Running it twice changes nothing.
 """
 import json
@@ -25,7 +26,7 @@ def place(line, where):
     entry = where[m[7]]
     address = entry["address"]
     bound = address and "original" not in entry
-    return (f"BANJO_RENUT_{'' if bound else 'UNHOOKED_'}HOOK{m[2] or ''}{m[3] or ''}"
+    return (f"BANJO_RENUT_{'' if bound else 'UNHOOKED_'}HOOK{m[2] or ''}"
             f"(sub_{address[2:] if address else m[4]}{m[5] or ''}){m[6]}  // {m[7]}  // halowars-nx: {entry.get('original') or entry['evidence']}")
 
 

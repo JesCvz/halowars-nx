@@ -52,6 +52,7 @@
 #include "renut_engine/gpu/guest/command_buffers.h"
 #include "renut_engine/gpu/d3d/d3d.h"
 #include "renut_engine/gpu/d3d/d3d_native.h"
+#include "renut_engine/gpu/d3d/ring_packets.h"  // halowars-nx
 #include "renut_engine/gpu/d3d/auto_front_buffer_rule.h"  // port 951
 #include "renut_engine/gpu/render/draw.h"
 #include "renut_engine/gpu/guest/guest_memory.h"
@@ -200,7 +201,12 @@ static_assert(kDeviceOffsetSideBuffer == native::off::SideBuffer);
 
 constexpr u32 kE_OUTOFMEMORY = 0x8007000Eu;
 
-u32 g_ring_sink = 0;
+// halowars-nx: each device has its own ring sink, at the end of its block: ApplyRing reads what the game wrote there, and
+// the game's worker threads write to theirs at the same time.
+constexpr u32 kDeviceFenceOffset = d3d::kDeviceAllocSize + ((kSideBufferSize + 0x7F) & ~0x7Fu);
+constexpr u32 kDeviceRingMarks = kDeviceFenceOffset + 0x40;  // two be_u64: the groups ApplyRing marked in m_Pending
+constexpr u32 kDeviceRingSink = (kDeviceFenceOffset + 0x80 + 0xFFF) & ~0xFFFu;
+
 u32 g_ring_data = 0;
 std::atomic<u32> g_ring_data_offset{0};
 
@@ -488,8 +494,7 @@ u32 Direct3D_CreateDevice_hook(u32 /*adapter*/, u32 device_type, u32 /*unused*/,
   // The device, its side buffer and fence word share one block of our own
   // guest memory (64 KiB aligned, so each part keeps its 0x80 alignment).
   static_assert(d3d::kDeviceAllocSize % d3d::kDeviceAlignment == 0);
-  constexpr u32 kFenceOffset = d3d::kDeviceAllocSize + ((kSideBufferSize + 0x7F) & ~0x7Fu);
-  constexpr u32 kBlockSize = kFenceOffset + 0x80;
+  constexpr u32 kFenceOffset = kDeviceFenceOffset;
   u32 block_va = 0;
   {
     std::lock_guard lock(g_free_devices_mutex);
@@ -499,20 +504,17 @@ u32 Direct3D_CreateDevice_hook(u32 /*adapter*/, u32 device_type, u32 /*unused*/,
     }
   }
   if (!block_va)
-    block_va = records::AllocPhysicalBlock(kBlockSize);
+    block_va = records::AllocPhysicalBlock(kDeviceRingSink + RingSinkSize());
   const u32 device_va = block_va;
   const u32 side_buffer_va = block_va ? device_va + d3d::kDeviceAllocSize : 0;
   const u32 fence_va = block_va ? device_va + kFenceOffset : 0;
-  if (!g_ring_sink)
-    g_ring_sink = records::AllocPhysicalBlock(RingSinkSize());
   if (!g_ring_data)
     g_ring_data = records::AllocPhysicalBlock(kRingDataSize);
-  if (!device_va || !g_ring_sink || !g_ring_data) {
+  if (!device_va || !g_ring_data) {
     RGPU_ERROR("Direct3D_CreateDevice: guest allocation failed");
     return kE_OUTOFMEMORY;
   }
-  std::memset(GuestPtr<u8>(device_va), 0, kBlockSize);
-  std::memset(GuestPtr<u8>(g_ring_sink), 0, RingSinkSize());
+  std::memset(GuestPtr<u8>(device_va), 0, kDeviceRingSink);
 
   const native::Device d = native::DeviceAt(device_va);
   auto *device = GuestPtr<d3d::Device>(device_va);
@@ -1488,12 +1490,75 @@ void D3D_CDevice_Uninitialize_hook(u32 device) {
 
 namespace renut::gpu::native {
 
-void RewindRing(Device device) {
-  if (!device || !g_ring_sink)
+// Takes one constant packet's values into the device. A group the game has set since the last draw keeps the game's
+// value: D3D sends those at the draw, after the packet.
+static void TakeRingConstants(Device device, const ring::ConstantWrite &write, const u64 (&set_by_game)[2]) {
+  const u8 *values = write.values ? reinterpret_cast<const u8 *>(write.values) : GuestPhysicalPtr<const u8>(write.address);
+  if (write.type == ring::kFloat) {
+    auto *constants = GuestPtr<d3d::Device>(device.va);
+    auto *marks = GuestPtr<be_u64>(device.va + kDeviceRingMarks);
+    u8 *file = reinterpret_cast<u8 *>(constants->m_Constants.VertexShaderF);  // the pixel shader's follow
+    static_assert(offsetof(d3d::Constants, PixelShaderF) == offsetof(d3d::Constants, VertexShaderF) + 0x1000);
+    const u32 end = std::min(write.offset + write.count, 2048u);
+    u64 touched[2] = {};
+    for (u32 at = write.offset; at < end;) {
+      const u32 next = std::min((at | 15) + 1, end), stage = at >> 10;
+      const u64 group = u64(1) << (63 - ((at >> 4) & 63));
+      if (!(set_by_game[stage] & group)) {
+        std::memcpy(file + at * 4, values + (at - write.offset) * 4, size_t(next - at) * 4);
+        touched[stage] |= group;
+      }
+      at = next;
+    }
+    for (u32 stage = 0; stage < 2; ++stage) {
+      if (!touched[stage])
+        continue;
+      device.SetPending(stage, device.Pending(stage) | touched[stage]);
+      marks[stage] = u64(marks[stage]) | touched[stage];
+    }
+  } else if (write.type == ring::kBool || write.type == ring::kLoop) {
+    // The booleans (8 words), then the loop constants (32), as the device keeps them.
+    const u32 first = write.offset + (write.type == ring::kLoop ? 8 : 0);
+    const auto *words = reinterpret_cast<const be_u32 *>(values);
+    for (u32 i = 0; i < write.count && first + i < 40; ++i)
+      device.SetW(u32(offsetof(d3d::Device, m_Constants) + offsetof(d3d::Constants, VertexShaderB)) + (first + i) * 4,
+                  words[i]);
+    device.Dirty(4, u64(1) << 56);
+  }
+}
+
+static void ReadRing(Device device) {
+  const u32 sink = device.va + kDeviceRingSink, ring = device.W(off::Ring);
+  if (ring <= sink || ring >= sink + RingSinkSize())
     return;
-  device.SetW(off::Ring, g_ring_sink);
-  device.SetW(off::RingLimit, g_ring_sink + RingSinkSize());
-  device.SetW(off::RingGuarantee, g_ring_sink + RingSinkSize() - kRingSinkGuaranteeMargin);
+  auto *marks = GuestPtr<be_u64>(device.va + kDeviceRingMarks);
+  u64 set_by_game[2];
+  for (u32 stage = 0; stage < 2; ++stage) {
+    marks[stage] = u64(marks[stage]) & device.Pending(stage);  // a draw has taken the others
+    set_by_game[stage] = device.Pending(stage) & ~u64(marks[stage]);
+  }
+  // m_pRing is the last word written.
+  const bool whole = ring::ForEachConstantWrite(
+      GuestPtr<const uint32_t>(sink + 4), GuestPtr<const uint32_t>(ring) + 1,
+      [&](const ring::ConstantWrite &write) { TakeRingConstants(device, write, set_by_game); });
+  static std::atomic<u32> cut{0};
+  if (!whole && cut.fetch_add(1, std::memory_order_relaxed) < 8)
+    RGPU_WARN("[renut] ring of device {:08X}: {} words that do not end with a packet", device.va, (ring - sink) / 4);
+}
+
+void ApplyRing(Device device) {
+  if (device && device.W(off::Ring) != device.va + kDeviceRingSink)
+    RewindRing(device);
+}
+
+void RewindRing(Device device) {
+  if (!device)
+    return;
+  ReadRing(device);
+  const u32 sink = device.va + kDeviceRingSink;
+  device.SetW(off::Ring, sink);
+  device.SetW(off::RingLimit, sink + RingSinkSize());
+  device.SetW(off::RingGuarantee, sink + RingSinkSize() - kRingSinkGuaranteeMargin);
 }
 
 u32 KickOff(u32 device_va) {
@@ -1565,9 +1630,9 @@ BANJO_RENUT_HOOK(sub_8220A870, RingBufferDeviceAllocate_hook);  // D3D_RingBuffe
 BANJO_RENUT_HOOK(sub_8220AAA0, AllocateInlineData_hook);  // D3D_CDevice_AllocateInlineData  // halowars-nx: dwords and alignment; calls RingBufferDeviceAllocate
 BANJO_RENUT_HOOK(sub_8220BE10, D3DDevice_SetRingBufferParameters_hook);  // D3DDevice_SetRingBufferParameters  // halowars-nx: the caller of VdInitializeRingBuffer
 BANJO_RENUT_HOOK(sub_82214078, D3DDevice_Swap_hook);  // D3DDevice_Swap  // halowars-nx: the only caller of VdSwap; called by Present
-BANJO_RENUT_HOOK_SHARED(sub_8220EA88, D3DDevice_BeginCommandBuffer_hook);  // D3DDevice_BeginCommandBuffer  // halowars-nx: marks the buffer (+108) as recording and saves the device state
+BANJO_RENUT_HOOK(sub_8220EA88, D3DDevice_BeginCommandBuffer_hook);  // D3DDevice_BeginCommandBuffer  // halowars-nx: marks the buffer (+108) as recording and saves the device state
 BANJO_RENUT_HOOK(sub_8220EFF0, D3DDevice_EndCommandBuffer_hook);  // D3DDevice_EndCommandBuffer  // halowars-nx: flushes every changed state into the buffer at device+13516
-BANJO_RENUT_HOOK_SHARED(sub_8220F560, D3DDevice_RunCommandBuffer_hook);  // D3DDevice_RunCommandBuffer  // halowars-nx: flushes the state the buffer in r4 needs, by its masks
+BANJO_RENUT_HOOK(sub_8220F560, D3DDevice_RunCommandBuffer_hook);  // D3DDevice_RunCommandBuffer  // halowars-nx: flushes the state the buffer in r4 needs, by its masks
 BANJO_RENUT_HOOK(sub_8220B8E8, BlockOnFence_hook);  // D3D_CDevice_BlockOnFence  // halowars-nx: device, fence, blocker type, no-kick flag; called by BlockOnFence and BlockUntilIdle
 BANJO_RENUT_UNHOOKED_HOOK(sub_824D0290, CBlocker_Check_hook);  // D3D_CBlocker_Check  // halowars-nx: not linked: no function of the library does this
 BANJO_RENUT_HOOK(sub_8220BD80, IsFencePending_hook);  // D3DDevice_IsFencePending  // halowars-nx: kicks the fence if it is the current one, compares it with the finished one

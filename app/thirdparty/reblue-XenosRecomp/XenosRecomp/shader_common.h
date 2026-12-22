@@ -140,6 +140,25 @@
 #define RENUT_VERTEX_INPUT_PSIZE_ROWS(X)
 #endif
 
+// halowars-nx: TEXCOORD11, COLOR3 and PSIZE0, which four of Halo Wars' menu vertex shaders read: with no rows DXC refused
+// them, as in the ports above. Locations 29-31, so not with another set that takes those.
+#ifndef RENUT_VERTEX_INPUTS_HALOWARS
+#define RENUT_VERTEX_INPUTS_HALOWARS 1
+#endif
+#if RENUT_VERTEX_INPUTS_HALOWARS && (defined(RENUT_VERTEX_INPUTS_MORPH) || RENUT_VERTEX_INPUTS_POSITION5_7 || \
+                                     RENUT_VERTEX_INPUT_NORMAL2 || RENUT_VERTEX_INPUTS_POSITION5_6 || \
+                                     RENUT_VERTEX_INPUTS_COLORS || RENUT_VERTEX_INPUT_PSIZE)
+#error "RENUT_VERTEX_INPUTS_HALOWARS shares its locations (29-31) with the other port sets"
+#endif
+#if RENUT_VERTEX_INPUTS_HALOWARS
+#define RENUT_VERTEX_INPUTS_HALOWARS_ROWS(X) \
+    X(TexCoord, 11, 29) \
+    X(Color,     3, 30) \
+    X(PointSize, 0, 31)
+#else
+#define RENUT_VERTEX_INPUTS_HALOWARS_ROWS(X)
+#endif
+
 // Port 609: RENUT_VERTEX_INPUTS_COLORS takes 23-27 and 29-31, which the other port sets take too.
 #if RENUT_VERTEX_INPUTS_COLORS && (defined(RENUT_VERTEX_INPUTS_MORPH) || RENUT_VERTEX_INPUTS_POSITION5_7 || \
                                    RENUT_VERTEX_INPUT_NORMAL2 || RENUT_VERTEX_INPUTS_POSITION5_6)
@@ -178,7 +197,8 @@
     RENUT_VERTEX_INPUTS_29_31(X) \
     RENUT_VERTEX_INPUT_NORMAL2_ROW(X) \
     RENUT_VERTEX_INPUTS_POSITION5_6_ROWS(X) \
-    RENUT_VERTEX_INPUT_PSIZE_ROWS(X)
+    RENUT_VERTEX_INPUT_PSIZE_ROWS(X) \
+    RENUT_VERTEX_INPUTS_HALOWARS_ROWS(X)
 
 // SPEC_CONSTANTS_ONLY keeps the HLSL below out of host C++ TUs, which IntelliSense would otherwise parse.
 #if (!defined(__cplusplus) || defined(__INTELLISENSE__)) && !defined(SHADER_COMMON_SPEC_CONSTANTS_ONLY)
@@ -877,6 +897,18 @@ float4 tfetchStackedBias(uint resourceDescriptorIndex, uint samplerDescriptorInd
     StackedCoords coords = getStackedCoords(resourceDescriptorIndex, texCoord, offset);
     return lerp(texture.SampleBias(samplerState, coords.coord0, bias), texture.SampleBias(samplerState, coords.coord1, bias),
         coords.weight);
+}
+
+// halowars-nx: getWeights of a 3D fetch: the fractions between the two nearest texels on each axis, as getWeights2D.
+// Halo Wars' shaders filter a 3D table themselves with it. A stacked texture's Z counts layers (getStackedCoords).
+float3 getWeights3D(uint resourceDescriptorIndex, uint samplerDescriptorIndex, float3 texCoord, float3 offset)
+{
+    uint3 size;
+    if (isStackedTexture(resourceDescriptorIndex))
+        size = getStackedTextureDimensions(resourceDescriptorIndex);
+    else
+        size = getTexture3DSize(resourceDescriptorIndex);
+    return select(isnan(texCoord), 0.0, frac(texCoord * float3(size) + offset - 0.5));
 }
 
 // 3D fetches with the instruction's texel offset (Xenos applies it natively).

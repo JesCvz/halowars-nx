@@ -554,6 +554,9 @@ constexpr u8 kFlags1ImmediateFences = 0x02;
 
 // Ring stub and fences (hooks/device.cpp).
 void RewindRing(Device device);
+// halowars-nx: takes the shader constants the game's own code wrote into the device's ring (ring_packets.h) into the
+// device, as the GPU would have met them before the draw that follows, and rewinds the ring.
+void ApplyRing(Device device);
 // CDevice::KickOff: ends the device's batch of work (and its fence).
 u32 KickOff(u32 device_va);
 // CDevice::BlockOnFence(Fence, Type, NoKick=FALSE).

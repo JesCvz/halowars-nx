@@ -57,6 +57,15 @@ def test_set_fvf_runs_as_the_game_has_it():
     assert entries["D3DDevice_SetFVF"]["address"] == "0x82207180" and entries["D3DDevice_SetFVF"]["original"]
 
 
+def test_no_hook_waits_for_another_file_to_call_it():
+    """The _SHARED form only defines a function that the kit's first game called from files this port does not build."""
+    line = "BANJO_RENUT_HOOK_SHARED(sub_82000000, F_hook);  // D3DDevice_F"
+    placed = place_hooks.place(line, {"D3DDevice_F": {"address": "0x82200020", "evidence": "why"}})
+    assert placed.startswith("BANJO_RENUT_HOOK(sub_82200020, F_hook);"), placed
+    bound = re.compile(r"^BANJO_RENUT_HOOK\w*_SHARED\(", re.M)
+    assert not [p.name for p in (ROOT / place_hooks.HOOKS).glob("*.cpp") if bound.search(p.read_text(encoding="utf-8"))]
+
+
 if __name__ == "__main__":
     tests = [f for n, f in list(globals().items()) if n.startswith("test_")]
     for t in tests:

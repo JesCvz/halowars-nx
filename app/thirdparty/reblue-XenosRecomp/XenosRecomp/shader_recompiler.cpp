@@ -538,6 +538,8 @@ void ShaderRecompiler::recompile(const VertexFetchInstruction& instr, uint32_t a
         if (instr.srcRegister == 1 && (instr.srcSwizzle == 1 || instr.srcSwizzle == 2))
             fetchesControlPoints = true;
     }
+    if (instr.dstRegister == 0 && (instr.dstSwizzle & 7) != 7)
+        vertexIndexFetched = true;  // halowars-nx: see the wait bit in the instruction loop
 
     // A bound declaration's element read by another index: the input layout cannot deliver it,
     // and the microcode has no format or stride for vfetchMemory. vfetchBound reads the element
@@ -4233,6 +4235,10 @@ void ShaderRecompiler::recompile(const uint8_t* shaderData, const std::string_vi
                 code1 = instructionCode[1];
                 code2 = instructionCode[2];
             
+            #ifdef RENUT_RECOMP
+                if ((sequence & 0x2) != 0 && vertexIndexFetched)
+                    vertexIndexOverwritten = true;  // halowars-nx: waits for the fetch that loaded r0.x
+            #endif
                 if ((sequence & 0x1) != 0)
                 {
                     if (vertexFetch.opcode == FetchOpcode::VertexFetch)
