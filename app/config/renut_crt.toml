@@ -1,2 +1,9 @@
-# katamari-nx: the SDK's native CRT is not used (not included in the codegen; read by tools/post_codegen.py).
+# Halo Wars 0.0.0.10: the XAPI fiber functions, run as host fibers by the SDK. SwitchToFiber ends in a hand-written
+# context switch that cannot be translated. Each was checked in this executable: it reads the thread at r13+0x100 and
+# its fiber at +0x164 (docs/halowars-notes.md).
 [rexcrt]
+ConvertThreadToFiber = 0x825EC4C8
+ConvertFiberToThread = 0x825EC558
+CreateFiber = 0x825EC5A8
+DeleteFiber = 0x825EC688
+SwitchToFiber = 0x825EC6E8
