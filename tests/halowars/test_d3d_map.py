@@ -50,6 +50,13 @@ def test_a_placed_hook_line_and_an_absent_one():
     assert kept == "BANJO_RENUT_UNHOOKED_HOOK(sub_82200020, F_hook);  // D3DDevice_F  // halowars-nx: fine"
 
 
+def test_set_fvf_runs_as_the_game_has_it():
+    """SetFVF was once taken for SetVertexDeclaration: the renderer got a format code (0x102) for a declaration."""
+    entries = json.loads((ROOT / "tools" / "halowars" / "d3d_map.json").read_text(encoding="utf-8"))
+    assert entries["D3DDevice_SetVertexDeclaration"]["address"] is None
+    assert entries["D3DDevice_SetFVF"]["address"] == "0x82207180" and entries["D3DDevice_SetFVF"]["original"]
+
+
 if __name__ == "__main__":
     tests = [f for n, f in list(globals().items()) if n.startswith("test_")]
     for t in tests:

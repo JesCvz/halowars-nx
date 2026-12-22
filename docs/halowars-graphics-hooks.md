@@ -36,7 +36,7 @@ What makes it harder:
 | 0x82206F78 | 55 | SetVertexShader | only writer of +0x3198 |
 | 0x822002B8 | 29 | SetIndices | only writer of +0x3094 |
 | 0x82200690 | 20 | SetDepthStencilSurface | only writer of +0x30A8 |
-| 0x82207180 | 2 | SetVertexDeclaration | writes +0x2E2C; otherwise inlined |
+| 0x82207180 | 2 | SetFVF | builds a declaration in the device from a format code, points +0x2E2C at it; SetVertexDeclaration is only inlined |
 | 0x82204160, 0x82204640, 0x82204C00, 0x82204FF0, 0x82205440, 0x82205848 | 69 | draw calls | build DRAW_INDX; 0x82204FF0 and 0x82205848 use the index buffer |
 | 0x82200348 | 30 | probably SetRenderTarget | reads the colour and depth targets |
 | 0x82200198 | 58 | probably SetStreamSource | writes a vertex fetch entry and the stride |

@@ -1049,7 +1049,7 @@ BANJO_RENUT_HOOK(sub_82202D70, D3DDevice_SetTexture_hook);  // D3DDevice_SetText
 BANJO_RENUT_HOOK(sub_829CD3B8, D3DDevice_SetTexture_hook);  // D3DDevice_SetTexture_Inline  // halowars-nx: makes the changed-bit from the sampler and jumps to SetTexture
 BANJO_RENUT_HOOK(sub_82200198, D3DDevice_SetStreamSource_hook);  // D3DDevice_SetStreamSource  // halowars-nx: device+0x30AC + 4*stream and that stream's fetch entry
 BANJO_RENUT_HOOK(sub_822002B8, D3DDevice_SetIndices_hook);  // D3DDevice_SetIndices  // halowars-nx: only writer of device+0x3094
-BANJO_RENUT_HOOK(sub_82207180, D3DDevice_SetVertexDeclaration_hook);  // D3DDevice_SetVertexDeclaration  // halowars-nx: writes device+0x2E2C and changed bit; also inlined in 50 game functions
+BANJO_RENUT_UNHOOKED_HOOK(sub_82207180, D3DDevice_SetVertexDeclaration_hook);  // D3DDevice_SetVertexDeclaration  // halowars-nx: inlined at all 77 places that write device+0x2E2C; 0x82207180, once taken for it, is SetFVF
 BANJO_RENUT_HOOK(sub_82200118, D3DDevice_SetViewport_hook);  // D3DDevice_SetViewport  // halowars-nx: turns the integer viewport into floats, calls D3D_SetViewport
 BANJO_RENUT_HOOK(sub_821FDAE8, D3D_SetViewport_hook);  // D3D_SetViewport  // halowars-nx: called by SetViewport and Present with six floats
 BANJO_RENUT_HOOK(sub_82200020, D3DDevice_SetScissorRect_hook);  // D3DDevice_SetScissorRect  // halowars-nx: stores the rectangle at device+12676, cuts it to the viewport

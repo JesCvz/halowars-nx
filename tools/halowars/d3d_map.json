@@ -105,9 +105,9 @@
     "evidence": "stores the rectangle at device+12676, cuts it to the viewport"
   },
   "D3DDevice_SetVertexDeclaration": {
-    "address": "0x82207180",
+    "address": null,
     "confidence": "high",
-    "evidence": "writes device+0x2E2C and changed bit; also inlined in 50 game functions"
+    "evidence": "inlined at all 77 places that write device+0x2E2C; 0x82207180, once taken for it, is SetFVF"
   },
   "D3DDevice_SetVertexShader": {
     "address": "0x82206F78",
@@ -1786,5 +1786,11 @@
     "address": null,
     "confidence": "high",
     "evidence": "not linked: no function of the library does this"
+  },
+  "D3DDevice_SetFVF": {
+    "address": "0x82207180",
+    "confidence": "high",
+    "evidence": "stores the format code at device+12432, builds the declaration inside the device (0x822061F8) and points +0x2E2C at it",
+    "original": "the game's own runs: the renderer reads the declaration it builds in the device"
   }
 }
