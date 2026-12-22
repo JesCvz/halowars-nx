@@ -45,7 +45,13 @@ Both ran on a copy of the generated code taken partway through the passes.
 `app/src/cpu/hot/*.txt` and `banjo_hot_opt.inc` held Beautiful Katamari's addresses. `prefetch_ahead.py` applied 78 of
 its rules to Halo Wars without a word, and `localize_native.py` stopped on its list. They are empty until we measure this game.
 
+### Building
+
 The app's build target runs the translator and every pass by itself. Never run them by hand while it builds.
+
+If a pass stops partway, the next build keeps the half-processed files ("1 module(s) up to date") and fails again in
+`dead_ctx_defs.py`. Before building again, run `tools\codegen.ps1`, which always translates afresh, then delete
+`app\generated\codegen.stamp`.
 
 ## Left off for now
 
