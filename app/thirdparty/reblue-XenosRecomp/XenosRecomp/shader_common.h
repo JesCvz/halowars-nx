@@ -1751,6 +1751,8 @@ void memExport(float4 eA, float4 data, uint element, uint4 stream0, uint4 stream
         return;
 
     const uint info = asuint(eA.z);
+    if (((info >> 19) & 1u) != 0u)  // halowars-nx: the format word's red and blue swap (Halo Wars' DXT blocks)
+        data = data.zyxw;
     uint4 words;
     const uint dwords = memExportElement(data, (info >> 8) & 0x3Fu, (info >> 16) & 7u, words);
     if (dwords == 0u || (info & 7u) > 3u)
