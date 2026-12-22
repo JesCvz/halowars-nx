@@ -1,4 +1,5 @@
 #include "shader_recompiler.h"
+#include "mini_fetch_index.h"  // halowars-nx
 #include "shader_common.h"
 #include "renut_interpolators.h"  // port 576: RENUT_INTERPOLATOR_TANGENT1 (the host geometry shaders read it too)
 #ifdef RENUT_RECOMP
@@ -526,6 +527,7 @@ void ShaderRecompiler::recompile(const VertexFetchInstruction& instr, uint32_t a
     if (!instr.isMiniFetch)
     {
         lastFullVertexFetch = instr;
+        fetchIndexLatched = false;  // halowars-nx
         // Only a fetch whose constant, stride and format are in the microcode can read memory:
         // shaders bound to a declaration get theirs patched in by D3DVertexShader_Bind (zeros
         // here), and take their elements from the input layout.
@@ -540,6 +542,16 @@ void ShaderRecompiler::recompile(const VertexFetchInstruction& instr, uint32_t a
     }
     if (instr.dstRegister == 0 && (instr.dstSwizzle & 7) != 7)
         vertexIndexFetched = true;  // halowars-nx: see the wait bit in the instruction loop
+    // halowars-nx: the index as the last full fetch read it, kept when this fetch writes over it, for the mini fetches after.
+    std::string fetchIndex = fetchIndexLatched ? "vfetchIndex"
+        : fmt::format("r{}.{}", uint32_t(lastFullVertexFetch.srcRegister), SWIZZLES[lastFullVertexFetch.srcSwizzle]);
+    if (!fetchIndexLatched && fetchWritesIndex(instr.dstRegister, instr.dstSwizzle,
+        lastFullVertexFetch.srcRegister, lastFullVertexFetch.srcSwizzle))
+    {
+        indent();
+        println("vfetchIndex = {};", fetchIndex);
+        fetchIndexLatched = true;
+    }
 
     // A bound declaration's element read by another index: the input layout cannot deliver it,
     // and the microcode has no format or stride for vfetchMemory. vfetchBound reads the element
@@ -590,8 +602,8 @@ void ShaderRecompiler::recompile(const VertexFetchInstruction& instr, uint32_t a
                 print("r{}.", instr.dstRegister);
                 printDstSwizzle(instr.dstSwizzle, false);
                 // pgr3-nx (2026-12-02): the slot by boundFetchIndex (shader_common.h), a constant where the type word is.
-                println(" = vfetchBound(g_BoundFetch({0}), g_VertexFetchSlot(boundFetchIndex(g_BoundFetch({0}))), r{1}.{2}, {3}, {4}, {5}).{6};",
-                    inputIndex, full.srcRegister, SWIZZLES[full.srcSwizzle], full.isIndexRounded ? "true" : "false",
+                println(" = vfetchBound(g_BoundFetch({0}), g_VertexFetchSlot(boundFetchIndex(g_BoundFetch({0}))), {1}, {2}, {3}, {4}).{5};",  // halowars-nx: {1}
+                    inputIndex, fetchIndex, full.isIndexRounded ? "true" : "false",
                     instr.signedRfModeAll ? "true" : "false", int32_t(instr.expAdjust), sourceSwizzle);
             }
 
@@ -654,16 +666,16 @@ void ShaderRecompiler::recompile(const VertexFetchInstruction& instr, uint32_t a
         if (!sourceSwizzle.empty())
         {
             const VertexFetchInstruction& full = lastFullVertexFetch;
-            const uint32_t fetchIndex = full.constIndex * 3 + full.constIndexSelect;
-            if (fetchIndex >= 64)
-                vertexFetchMemoryMask |= 1u << (fetchIndex - 64);
+            const uint32_t fetchConstant = full.constIndex * 3 + full.constIndexSelect;  // halowars-nx: renamed
+            if (fetchConstant >= 64)
+                vertexFetchMemoryMask |= 1u << (fetchConstant - 64);
             else
-                fmt::println(stderr, "vfetch from constant {} outside the vertex fetch range", fetchIndex);
+                fmt::println(stderr, "vfetch from constant {} outside the vertex fetch range", fetchConstant);
             indent();
             print("r{}.", instr.dstRegister);
             printDstSwizzle(instr.dstSwizzle, false);
-            println(" = vfetchMemory(g_VertexFetchSlot({}), r{}.{}, {}, {}, {}, {}, {}, {}, {}, {}).{};",
-                full.constIndex * 3 + full.constIndexSelect, full.srcRegister, SWIZZLES[full.srcSwizzle],
+            println(" = vfetchMemory(g_VertexFetchSlot({}), {}, {}, {}, {}, {}, {}, {}, {}, {}).{};",
+                fetchConstant, fetchIndex,  // halowars-nx: fetchIndex
                 full.isIndexRounded ? "true" : "false", int32_t(instr.offset), uint32_t(full.stride),
                 uint32_t(instr.format), instr.formatCompAll ? "true" : "false", instr.numFormatAll ? "true" : "false",
                 instr.signedRfModeAll ? "true" : "false", int32_t(instr.expAdjust), sourceSwizzle);
@@ -3291,6 +3303,10 @@ void ShaderRecompiler::recompile(const uint8_t* shaderData, const std::string_vi
 #endif
 
     out += "\tint a0 = 0;\n";
+#ifdef RENUT_RECOMP
+    if (!isPixelShader)
+        out += "\tfloat vfetchIndex = 0.0;\n";  // halowars-nx
+#endif
     out += "\tint aL = 0;\n";
     out += "\tbool p0 = false;\n";
     out += "\tfloat ps = 0.0;\n";

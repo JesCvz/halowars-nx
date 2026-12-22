@@ -80,6 +80,8 @@ struct ShaderRecompiler : StringBuffer
     // an instruction with the wait bit of its exec's sequence: that one and those after it see the loaded value (Halo
     // Wars' menu text loads the number of its transform into r0.x, waits, and fetches the transform by it).
     bool vertexIndexFetched = false;
+    // halowars-nx: a fetch wrote over the register the last full vertex fetch took its index from; vfetchIndex has it.
+    bool fetchIndexLatched = false;
     // Whether the last full vertex fetch (whose index mini fetches reuse) indexed by the vertex index.
     bool lastFullFetchByVertexIndex = true;
     // Whether the last full vertex fetch has its constant, stride and format in the microcode
