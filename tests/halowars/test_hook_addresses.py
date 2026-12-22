@@ -41,6 +41,19 @@ def test_if_0_is_ignored_but_its_else_is_not():
     assert hooks_in(text) == {0x82206F78: ["a.cpp:6"]}
 
 
+def test_a_switch_the_port_leaves_off_is_ignored():
+    text = "#if KATAMARI_BANJO_ADDRESS_HOOKS\nREX_HOOK(sub_82206B90, f)\n#endif\nREX_HOOK(sub_82206F78, f)\n"
+    assert hooks_in(text) == {0x82206F78: ["a.cpp:4"]}
+
+
+def test_only_built_files_are_read_when_the_build_is_given():
+    with tempfile.TemporaryDirectory() as folder:
+        for name in ("a.cpp", "b.cpp", "c.h"):
+            pathlib.Path(folder, name).write_text("REX_HOOK(sub_82206B90, f)\n", encoding="utf-8")
+        found = active_hooks(pathlib.Path(folder), built={"a.cpp"})
+        assert found == {0x82206B90: ["a.cpp:1", "c.h:1"]}
+
+
 def test_a_declaration_is_not_a_hook():
     assert hooks_in('extern "C" REX_FUNC(sub_82206B90);\n') == {}
 

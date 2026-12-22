@@ -1042,6 +1042,19 @@ u32 D3DDevice_CreateVertexDeclaration_hook(rex::MappedPtr<GuestVertexElement> el
   return declaration->self_va;
 }
 
+// halowars-nx: the elements of a declaration the game made in its own memory, by the object's own count (+24).
+bool ReadGuestDeclaration(u32 declaration_va, std::vector<GuestVertexElement> &out) {
+  const auto *words = declaration_va ? GuestPtr<const be_u32>(declaration_va) : nullptr;
+  if (!words || (u32(words[0]) & d3d::kCommonTypeMask) != u32(d3d::ResourceType::VertexDeclaration))
+    return false;
+  const u32 count = words[6];
+  if (!count || count > 64)
+    return false;
+  const auto *elements = reinterpret_cast<const GuestVertexElement *>(words + 13);  // +52
+  out.assign(elements, elements + count);
+  return true;
+}
+
 // void D3DVertexShader_Bind(D3DVertexShader *pShader, D3DVertexDeclaration *pDecl,
 //     const DWORD *pStreamStrides) [0x82628580] (TU3's build dropped the unused
 // Flags and Index of the first release's)
@@ -1056,6 +1069,12 @@ void D3DVertexShader_Bind_hook(u32 shader_va, u32 declaration_va, mapped_u32 str
   // render thread's (draws read it), so it is updated there, in order.
   const auto *declaration =
       FindRecord<VertexDeclarationRecord>(declaration_va, RecordKind::VertexDeclaration);
+  // halowars-nx: the game makes its declarations in its own memory (D3DDevice_CreateVertexDeclaration is not hooked).
+  VertexDeclarationRecord guest;
+  if (!declaration && ReadGuestDeclaration(declaration_va, guest.elements)) {
+    BuildDeclarationLayout(guest);
+    declaration = &guest;
+  }
   if (!declaration)
     return;
   u32 strides[d3d::kMaxStreams] = {};
@@ -1146,9 +1165,9 @@ void D3DVertexShader_Bind_hook(u32 shader_va, u32 declaration_va, mapped_u32 str
 
 } // namespace
 
-BANJO_RENUT_HOOK(sub_824D6120, D3DDevice_CreateVertexShader_hook);  // D3DDevice_CreateVertexShader  // katamari-nx: N&B sub_826377C0, signature 0.85 (next 0.55)
-BANJO_RENUT_HOOK(sub_824D6010, D3DDevice_CreatePixelShader_hook);  // D3DDevice_CreatePixelShader  // katamari-nx: N&B sub_826375D8, D3DDevice_CreatePixelShader: CreateVertexShader takes sub_824D6120 (0.85); this one's next best, 0.66
-BANJO_RENUT_HOOK(sub_824D4C50, D3DDevice_CreateVertexDeclaration_hook);  // D3DDevice_CreateVertexDeclaration  // katamari-nx: N&B sub_826379A0, signature 0.77 (next 0.47)
-BANJO_RENUT_UNHOOKED_HOOK(sub_8263FBD0, D3DVertexShader_Bind_hook);  // D3DVertexShader_Bind  // katamari-nx: not hooked (D3DVertexShader_Bind: no clear counterpart (sig 0.35/0.28))
-BANJO_RENUT_HOOK(sub_824D4838, XGRegisterVertexShader_hook);  // XGRegisterVertexShader  // katamari-nx: N&B sub_826376C8, signature 0.91 (next 0.32)
-BANJO_RENUT_UNHOOKED_HOOK(sub_826375A0, XGRegisterPixelShader_hook);  // XGRegisterPixelShader  // katamari-nx: not hooked (XGRegisterPixelShader: no counterpart (sig 0.26))
+BANJO_RENUT_HOOK(sub_82206E80, D3DDevice_CreateVertexShader_hook);  // D3DDevice_CreateVertexShader  // halowars-nx: checks the container, allocates 0x28 + 0x340, clears 0x368
+BANJO_RENUT_HOOK(sub_82206A98, D3DDevice_CreatePixelShader_hook);  // D3DDevice_CreatePixelShader  // halowars-nx: same shape as CreateVertexShader; its partner callback
+BANJO_RENUT_UNHOOKED_HOOK(sub_822071D0, D3DDevice_CreateVertexDeclaration_hook);  // D3DDevice_CreateVertexDeclaration  // halowars-nx: the game's own runs: it only fills memory the caller allocated, and the renderer reads that
+BANJO_RENUT_HOOK(sub_82212238, D3DVertexShader_Bind_flags_hook);  // D3DVertexShader_Bind  // halowars-nx: reads the stream strides and patches the shader's fetches
+BANJO_RENUT_HOOK(sub_82206D88, XGRegisterVertexShader_hook);  // XGRegisterVertexShader  // halowars-nx: 0xF8 bytes as Peggle 1's, between the same neighbours
+BANJO_RENUT_HOOK(sub_82206A60, XGRegisterPixelShader_hook);  // XGRegisterPixelShader  // halowars-nx: writes type 7, one reference, the physical part

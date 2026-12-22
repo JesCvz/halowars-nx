@@ -1,0 +1,1790 @@
+{
+  "D3DDevice_AddRef": {
+    "address": "0x8220A1E8",
+    "confidence": "high",
+    "evidence": "adds 1 to the count at device+60 and returns it"
+  },
+  "D3DDevice_Release": {
+    "address": "0x8220A200",
+    "confidence": "high",
+    "evidence": "takes 1 from device+60; at 1 it tears the device down and frees it"
+  },
+  "Direct3D_CreateDevice": {
+    "address": "0x8220A098",
+    "confidence": "high",
+    "evidence": "allocates 0x5E80 bytes, clears 0x5E00"
+  },
+  "D3DDevice_UnsetAll": {
+    "address": "0x8220A398",
+    "confidence": "high",
+    "evidence": "sets every target, shader and stream back to none or default"
+  },
+  "D3DDevice_GetDeviceCaps": {
+    "address": "0x8220C2A0",
+    "confidence": "high",
+    "evidence": "copies 304 constant bytes to r4; all three signature tables agree"
+  },
+  "D3DDevice_BlockUntilIdle": {
+    "address": "0x8220BC98",
+    "confidence": "high",
+    "evidence": "inserts a fence, waits for the last fence at device+10908"
+  },
+  "D3DDevice_BlockOnFence": {
+    "address": "0x8220BD18",
+    "confidence": "high",
+    "evidence": "gets the device, waits for the fence in r3"
+  },
+  "D3DDevice_Present": {
+    "address": "0x82214820",
+    "confidence": "high",
+    "evidence": "keeps the viewport and scissor, resolves the back buffer, calls the swap"
+  },
+  "D3DDevice_Swap": {
+    "address": "0x82214078",
+    "confidence": "high",
+    "evidence": "the only caller of VdSwap; called by Present"
+  },
+  "D3DDevice_BeginCommandBuffer": {
+    "address": "0x8220EA88",
+    "confidence": "high",
+    "evidence": "marks the buffer (+108) as recording and saves the device state"
+  },
+  "D3DDevice_EndCommandBuffer": {
+    "address": "0x8220EFF0",
+    "confidence": "high",
+    "evidence": "flushes every changed state into the buffer at device+13516"
+  },
+  "D3DDevice_SetCommandBufferPredication": {
+    "address": "0x8220F3C8",
+    "confidence": "high",
+    "evidence": "writes device+12716 and the recording buffer's flag 64"
+  },
+  "D3DDevice_RunCommandBuffer": {
+    "address": "0x8220F560",
+    "confidence": "high",
+    "evidence": "flushes the state the buffer in r4 needs, by its masks"
+  },
+  "D3DDevice_SetTexture": {
+    "address": "0x82202D70",
+    "confidence": "high",
+    "evidence": "device+0x3100 + 4*sampler, 24-byte fetch entries, the texture's header"
+  },
+  "D3DDevice_SetStreamSource": {
+    "address": "0x82200198",
+    "confidence": "high",
+    "evidence": "device+0x30AC + 4*stream and that stream's fetch entry"
+  },
+  "D3DDevice_SetIndices": {
+    "address": "0x822002B8",
+    "confidence": "high",
+    "evidence": "only writer of device+0x3094"
+  },
+  "D3DDevice_SetRenderTarget": {
+    "address": "0x82200348",
+    "confidence": "high",
+    "evidence": "writes device+0x3098 + 4*index and the surface's colour info"
+  },
+  "D3DDevice_SetDepthStencilSurface": {
+    "address": "0x82200690",
+    "confidence": "high",
+    "evidence": "only writer of device+0x30A8"
+  },
+  "D3DDevice_SetViewport": {
+    "address": "0x82200118",
+    "confidence": "high",
+    "evidence": "turns the integer viewport into floats, calls D3D_SetViewport"
+  },
+  "D3D_SetViewport": {
+    "address": "0x821FDAE8",
+    "confidence": "high",
+    "evidence": "called by SetViewport and Present with six floats"
+  },
+  "D3DDevice_SetScissorRect": {
+    "address": "0x82200020",
+    "confidence": "high",
+    "evidence": "stores the rectangle at device+12676, cuts it to the viewport"
+  },
+  "D3DDevice_SetVertexDeclaration": {
+    "address": "0x82207180",
+    "confidence": "high",
+    "evidence": "writes device+0x2E2C and changed bit; also inlined in 50 game functions"
+  },
+  "D3DDevice_SetVertexShader": {
+    "address": "0x82206F78",
+    "confidence": "high",
+    "evidence": "only writer of device+0x3198"
+  },
+  "D3DDevice_SetPixelShader": {
+    "address": "0x82206B90",
+    "confidence": "high",
+    "evidence": "only writer of device+0x3194"
+  },
+  "D3DDevice_CreateVertexShader": {
+    "address": "0x82206E80",
+    "confidence": "high",
+    "evidence": "checks the container, allocates 0x28 + 0x340, clears 0x368"
+  },
+  "D3DDevice_CreatePixelShader": {
+    "address": "0x82206A98",
+    "confidence": "high",
+    "evidence": "same shape as CreateVertexShader; its partner callback"
+  },
+  "D3DDevice_SetShaderGPRAllocation": {
+    "address": "0x822072C0",
+    "confidence": "high",
+    "evidence": "0,0 becomes 64,64; writes device+10920"
+  },
+  "D3DDevice_SetVertexShaderConstantB": {
+    "address": "0x822068F0",
+    "confidence": "high",
+    "evidence": "bits at device+0x2780"
+  },
+  "D3DDevice_SetPixelShaderConstantB": {
+    "address": "0x82206950",
+    "confidence": "high",
+    "evidence": "bits at device+0x2790"
+  },
+  "D3DDevice_SetVertexShaderConstantI": {
+    "address": "0x822069B0",
+    "confidence": "high",
+    "evidence": "packs x,y,z bytes at device+0x27A0"
+  },
+  "D3DDevice_SetPixelShaderConstantI": {
+    "address": "0x82206A08",
+    "confidence": "high",
+    "evidence": "packs x,y,z bytes at device+0x27E0"
+  },
+  "D3DVertexShader_Bind": {
+    "address": "0x82212238",
+    "confidence": "medium",
+    "evidence": "reads the stream strides and patches the shader's fetches",
+    "confirm": "compare its arguments with the hook's"
+  },
+  "D3DDevice_BeginVertices": {
+    "address": "0x82204160",
+    "confidence": "high",
+    "evidence": "primitive, count, stride; returns room in the ring for the vertices"
+  },
+  "D3DDevice_DrawVerticesUP": {
+    "address": "0x822045F8",
+    "confidence": "high",
+    "evidence": "BeginVertices, then copies count*stride bytes"
+  },
+  "D3DDevice_DrawIndexedVerticesUP": {
+    "address": "0x82204B60",
+    "confidence": "high",
+    "evidence": "begins, then copies vertices and indices"
+  },
+  "D3DDevice_DrawVertices": {
+    "address": "0x82204C00",
+    "confidence": "high",
+    "evidence": "state flush, then a draw from r4 primitive, r5 start, r6 count"
+  },
+  "D3DDevice_DrawIndexedVertices": {
+    "address": "0x82204FF0",
+    "confidence": "high",
+    "evidence": "the same with the index buffer, r4 to r7"
+  },
+  "D3DDevice_DrawIndexedTessellatedVertices": {
+    "address": "0x82205848",
+    "confidence": "high",
+    "evidence": "sets the tessellation states, reads the index buffer"
+  },
+  "D3DDevice_Clear": {
+    "address": "0x82209B68",
+    "confidence": "high",
+    "evidence": "unpacks a packed colour, then ClearF once a rectangle"
+  },
+  "D3DDevice_ClearF": {
+    "address": "0x82209C28",
+    "confidence": "high",
+    "evidence": "called by Clear; reads the targets, then draws"
+  },
+  "D3DDevice_Resolve": {
+    "address": "0x82207AD8",
+    "confidence": "medium",
+    "evidence": "reads targets, predication and fence; called by Present",
+    "confirm": "read which registers carry its 13 arguments"
+  },
+  "D3DDevice_BeginExport": {
+    "address": "0x82203CB0",
+    "confidence": "medium",
+    "evidence": "stores the resource's address at device+10392, flushes",
+    "confirm": "see a memory export in a run"
+  },
+  "D3DDevice_EndExport": {
+    "address": "0x82203DD8",
+    "confidence": "medium",
+    "evidence": "clears device+10392 and gives the resource a fence",
+    "confirm": "see a memory export in a run"
+  },
+  "D3DResource_AddRef": {
+    "address": "0x822035E0",
+    "confidence": "high",
+    "evidence": "interlocked add; also the parent of a surface"
+  },
+  "D3DResource_Release": {
+    "address": "0x82203658",
+    "confidence": "high",
+    "evidence": "interlocked subtract; at 0 it destroys the resource"
+  },
+  "D3DResource_Destroy": {
+    "address": "0x82202EF0",
+    "confidence": "high",
+    "evidence": "called by Release at 0; a case for each resource type"
+  },
+  "D3DResource_GetDevice": {
+    "address": "0x822036D8",
+    "confidence": "high",
+    "evidence": "finds the device, adds a reference, stores it in r4"
+  },
+  "D3DResource_GetType": {
+    "address": "0x82203740",
+    "confidence": "high",
+    "evidence": "returns 16 to 20 by the header; all three signature tables agree"
+  },
+  "D3D_LockResource": {
+    "address": "0x82203138",
+    "confidence": "high",
+    "evidence": "waits for the resource's fence; callers pass the ten arguments of Peggle 1's XDK 7776 form"
+  },
+  "D3D_UnlockResource": {
+    "address": "0x822033F8",
+    "confidence": "high",
+    "evidence": "drops the lock count, flushes the written range"
+  },
+  "D3DDevice_CreateTexture": {
+    "address": "0x82202988",
+    "confidence": "high",
+    "evidence": "allocates a 52-byte header, then fills it"
+  },
+  "D3DDevice_CreateSurface": {
+    "address": "0x82202AC0",
+    "confidence": "high",
+    "evidence": "allocates a 48-byte header, tests formats 22 and 23"
+  },
+  "D3DTexture_GetSurfaceLevel": {
+    "address": "0x82202728",
+    "confidence": "high",
+    "evidence": "a 48-byte surface whose parent is the texture, level in r4"
+  },
+  "D3DCubeTexture_GetCubeMapSurface": {
+    "address": "0x822027F8",
+    "confidence": "high",
+    "evidence": "the same with a face in r4 and the level in r5"
+  },
+  "D3DVolumeTexture_GetVolumeLevel": {
+    "address": "0x822028B8",
+    "confidence": "high",
+    "evidence": "a 32-byte volume whose parent is the texture"
+  },
+  "D3DBaseTexture_GetLevelCount": {
+    "address": "0x82202620",
+    "confidence": "high",
+    "evidence": "all three signature tables agree"
+  },
+  "D3DSurface_GetDesc": {
+    "address": "0x82202C30",
+    "confidence": "high",
+    "evidence": "from the parent texture, or from the surface's own header"
+  },
+  "D3DVolume_GetDesc": {
+    "address": "0x82202CF0",
+    "confidence": "high",
+    "evidence": "calls the 3D description, sets type 16"
+  },
+  "D3DSurface_LockRect": {
+    "address": "0x82202CC8",
+    "confidence": "high",
+    "evidence": "takes level and face from the surface, jumps to D3D_Lock2DSurface"
+  },
+  "D3DVolume_LockBox": {
+    "address": "0x82202D38",
+    "confidence": "high",
+    "evidence": "takes the level from the volume, jumps to D3D_Lock3DSurface"
+  },
+  "D3DSurface_UnlockRect": {
+    "address": "0x82202D58",
+    "confidence": "high",
+    "evidence": "all three signature tables agree"
+  },
+  "D3D_LockSurface": {
+    "address": "0x82201E78",
+    "confidence": "high",
+    "evidence": "level offsets, then LockResource"
+  },
+  "D3D_Lock2DSurface": {
+    "address": "0x82201F48",
+    "confidence": "high",
+    "evidence": "calls LockSurface, fills pitch and pointer"
+  },
+  "D3D_Lock3DSurface": {
+    "address": "0x82201FE0",
+    "confidence": "high",
+    "evidence": "target of LockBox"
+  },
+  "D3DDevice_SetGammaRamp": {
+    "address": "0x82200968",
+    "confidence": "high",
+    "evidence": "compares 1536 bytes of ramp at device+15004; InitializePresentationParameters calls it, then SetPWLGamma"
+  },
+  "D3DDevice_SetPWLGamma": {
+    "address": "0x82200A38",
+    "confidence": "high",
+    "evidence": "the same through the PWL conversion 8220E410"
+  },
+  "D3D_XenonGpu_Initialize": {
+    "address": "0x82215C80",
+    "confidence": "high",
+    "evidence": "sets the first GPU register values; called by the device's initialization"
+  },
+  "D3D_InitializeApiState": {
+    "address": "0x822123C0",
+    "confidence": "high",
+    "evidence": "calls the setter of each of the 101 render and 20 sampler states; reads +13596 and +23980"
+  },
+  "D3D_InitializePresentationParameters": {
+    "address": "0x82212630",
+    "confidence": "high",
+    "evidence": "creates the automatic surfaces and textures, sets the targets and both gamma ramps"
+  },
+  "D3D_CDevice_Uninitialize": {
+    "address": "0x82212D20",
+    "confidence": "high",
+    "evidence": "called by Release; VdShutdownEngines"
+  },
+  "D3D_CDevice_KickOff": {
+    "address": "0x8220B7E8",
+    "confidence": "high",
+    "evidence": "called wherever the ring is full; returns the new write pointer"
+  },
+  "D3D_CDevice_KickOffSegment": {
+    "address": "0x8220B470",
+    "confidence": "high",
+    "evidence": "called by KickOff; 0x188 bytes as Peggle 1's"
+  },
+  "D3D_CDevice_BeginRingBig": {
+    "address": "0x8220A4B0",
+    "confidence": "high",
+    "evidence": "room for r4 dwords, kicking when there is none"
+  },
+  "D3D_RingBufferDeviceAllocate": {
+    "address": "0x8220A870",
+    "confidence": "high",
+    "evidence": "flags, size pointer, alignment; same distance to Peggle 1's as its neighbour"
+  },
+  "D3D_CDevice_AllocateInlineData": {
+    "address": "0x8220AAA0",
+    "confidence": "high",
+    "evidence": "dwords and alignment; calls RingBufferDeviceAllocate"
+  },
+  "D3DDevice_SetRingBufferParameters": {
+    "address": "0x8220BE10",
+    "confidence": "high",
+    "evidence": "the caller of VdInitializeRingBuffer"
+  },
+  "D3D_CDevice_BlockOnFence": {
+    "address": "0x8220B8E8",
+    "confidence": "high",
+    "evidence": "device, fence, blocker type, no-kick flag; called by BlockOnFence and BlockUntilIdle"
+  },
+  "D3DDevice_IsFencePending": {
+    "address": "0x8220BD80",
+    "confidence": "high",
+    "evidence": "kicks the fence if it is the current one, compares it with the finished one"
+  },
+  "D3D_SynchronizeToPresentationInterval": {
+    "address": "0x82213B08",
+    "confidence": "high",
+    "evidence": "called by Present between the target and the resolve; inserts the swap callback"
+  },
+  "D3DDevice_SetPredication": {
+    "address": "0x82215F18",
+    "confidence": "high",
+    "evidence": "writes device+12708, +12712 and +12716; called with a mask before the swap"
+  },
+  "D3DDevice_SetScreenExtentQueryMode": {
+    "address": "0x8220A300",
+    "confidence": "medium",
+    "evidence": "an event write of 15, a flag of device+10943 for mode 1",
+    "confirm": "compare with a run's occlusion queries"
+  },
+  "D3D_SetSurfaceClip": {
+    "address": "0x821FD7F8",
+    "confidence": "high",
+    "evidence": "device and four integers; called by SetScissorRect, only builds packets"
+  },
+  "D3D_SetSurfaceInfo": {
+    "address": "0x821FD768",
+    "confidence": "high",
+    "evidence": "device and surface; sets the full viewport and scissor; called by both target setters"
+  },
+  "D3D_CleanupGprAllocationSetup": {
+    "address": "0x82206060",
+    "confidence": "medium",
+    "evidence": "allocates 8 KB for the GPR packets, kept at device+13780",
+    "confirm": "nothing in the game calls it: harmless if wrong"
+  },
+  "D3D_Get2DSurfaceDesc": {
+    "address": "0x82201808",
+    "confidence": "high",
+    "evidence": "level layout into a surface description"
+  },
+  "D3D_Get2DSurfaceDesc_Thunk": {
+    "address": "0x82202980",
+    "confidence": "high",
+    "evidence": "a jump to Get2DSurfaceDesc"
+  },
+  "D3D_Get3DSurfaceDesc": {
+    "address": "0x82201908",
+    "confidence": "high",
+    "evidence": "level layout into a volume description"
+  },
+  "D3D_Get3DSurfaceDesc_Thunk": {
+    "address": "0x822028B0",
+    "confidence": "high",
+    "evidence": "a jump to Get3DSurfaceDesc"
+  },
+  "D3D_GetLevelLayout": {
+    "address": "0x82201440",
+    "confidence": "high",
+    "evidence": "five outputs, called by both descriptions"
+  },
+  "D3D_GetSubresourceLayout": {
+    "address": "0x82201A08",
+    "confidence": "high",
+    "evidence": "called by LockSurface and the level getters with their eight outputs"
+  },
+  "D3D_SetTextureHeader": {
+    "address": "0x82202090",
+    "confidence": "high",
+    "evidence": "tests types 3, 17, 18, 19, 20; called by CreateTexture"
+  },
+  "D3D_FindTextureSize": {
+    "address": "0x82200E40",
+    "confidence": "high",
+    "evidence": "same distance to Peggle 1's as AlignTextureDimensions"
+  },
+  "D3D_AlignTextureDimensions": {
+    "address": "0x82200D20",
+    "confidence": "high",
+    "evidence": "rounds three sizes in place by the format's block"
+  },
+  "D3D_GetMaxMipLevels": {
+    "address": "0x82200C98",
+    "confidence": "high",
+    "evidence": "32 minus the leading zeros of the largest of three sizes"
+  },
+  "D3D_GetTextureDimensions": {
+    "address": "0x822011B0",
+    "confidence": "high",
+    "evidence": "sizes from the fetch constant's size word, by dimension"
+  },
+  "D3D_GetGpuTextureDimensions": {
+    "address": "0x82201248",
+    "confidence": "medium",
+    "evidence": "follows GetTextureDimensions, as in Peggle 1",
+    "confirm": "not hooked by the kit"
+  },
+  "D3D_BlockSizeOfGpuFormat": {
+    "address": "0x82200C00",
+    "confidence": "high",
+    "evidence": "all three signature tables agree"
+  },
+  "D3D_GetMipTailLevelOffsetCoords": {
+    "address": "0x822012E8",
+    "confidence": "high",
+    "evidence": "level and three sizes, reads the format table"
+  },
+  "D3DArrayTexture_UnlockRect": {
+    "address": "0x82202710",
+    "confidence": "high",
+    "evidence": "all three signature tables agree"
+  },
+  "XGRegisterVertexShader": {
+    "address": "0x82206D88",
+    "confidence": "high",
+    "evidence": "0xF8 bytes as Peggle 1's, between the same neighbours"
+  },
+  "XGRegisterPixelShader": {
+    "address": "0x82206A60",
+    "confidence": "high",
+    "evidence": "writes type 7, one reference, the physical part"
+  },
+  "D3DDevice_SetTexture_Inline": {
+    "address": "0x829CD3B8",
+    "confidence": "high",
+    "evidence": "makes the changed-bit from the sampler and jumps to SetTexture"
+  },
+  "D3DDevice_InsertCallback": {
+    "address": "0x8220B9E0",
+    "confidence": "high",
+    "evidence": "InsertInterrupt: InsertCallback is inlined in its callers; device, ring, type, callback, context"
+  },
+  "D3DDevice_CreateVertexDeclaration": {
+    "address": "0x822071D0",
+    "confidence": "high",
+    "evidence": "the part that fills a declaration; its callers count and allocate 12*n+56 bytes themselves",
+    "original": "the game's own runs: it only fills memory the caller allocated, and the renderer reads that"
+  },
+  "D3DDevice_BeginIndexedVertices": {
+    "address": "0x82204640",
+    "confidence": "high",
+    "evidence": "nine arguments, two pointers out; DrawIndexedVerticesUP calls it"
+  },
+  "D3DDevice_DrawTessellatedVertices": {
+    "address": "0x82205440",
+    "confidence": "high",
+    "evidence": "primitive 18 (quad patches), start, count; no index buffer"
+  },
+  "D3DDevice_SetRenderState_ZEnable": {
+    "address": "0x821FE468",
+    "confidence": "high",
+    "evidence": "entry 10 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_ZEnable": {
+    "address": "0x821FE4A0",
+    "confidence": "high",
+    "evidence": "entry 10 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_ZFunc": {
+    "address": "0x821FE4D8",
+    "confidence": "high",
+    "evidence": "entry 11 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_ZFunc": {
+    "address": "0x821FE500",
+    "confidence": "high",
+    "evidence": "entry 11 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_ZWriteEnable": {
+    "address": "0x821FE4A8",
+    "confidence": "high",
+    "evidence": "entry 12 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_ZWriteEnable": {
+    "address": "0x821FE4C8",
+    "confidence": "high",
+    "evidence": "entry 12 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_FillMode": {
+    "address": "0x821FDD70",
+    "confidence": "high",
+    "evidence": "entry 13 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_FillMode": {
+    "address": "0x821FDD90",
+    "confidence": "high",
+    "evidence": "entry 13 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_CullMode": {
+    "address": "0x821FDD40",
+    "confidence": "high",
+    "evidence": "entry 14 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_CullMode": {
+    "address": "0x821FDD60",
+    "confidence": "high",
+    "evidence": "entry 14 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_AlphaBlendEnable": {
+    "address": "0x821FDDD8",
+    "confidence": "high",
+    "evidence": "entry 15 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_AlphaBlendEnable": {
+    "address": "0x821FDE58",
+    "confidence": "high",
+    "evidence": "entry 15 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_SeparateAlphaBlendEnable": {
+    "address": "0x821FE168",
+    "confidence": "high",
+    "evidence": "entry 16 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_SeparateAlphaBlendEnable": {
+    "address": "0x821FE1F0",
+    "confidence": "high",
+    "evidence": "entry 16 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_BlendFactor": {
+    "address": "0x821FE290",
+    "confidence": "high",
+    "evidence": "entry 17 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_BlendFactor": {
+    "address": "0x821FE320",
+    "confidence": "high",
+    "evidence": "entry 17 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_SrcBlend": {
+    "address": "0x821FDEF8",
+    "confidence": "high",
+    "evidence": "entry 18 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_SrcBlend": {
+    "address": "0x821FDF78",
+    "confidence": "high",
+    "evidence": "entry 18 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_DestBlend": {
+    "address": "0x821FDF88",
+    "confidence": "high",
+    "evidence": "entry 19 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_DestBlend": {
+    "address": "0x821FE008",
+    "confidence": "high",
+    "evidence": "entry 19 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_BlendOp": {
+    "address": "0x821FDE68",
+    "confidence": "high",
+    "evidence": "entry 20 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_BlendOp": {
+    "address": "0x821FDEE8",
+    "confidence": "high",
+    "evidence": "entry 20 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_SrcBlendAlpha": {
+    "address": "0x821FE088",
+    "confidence": "high",
+    "evidence": "entry 21 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_SrcBlendAlpha": {
+    "address": "0x821FE0E8",
+    "confidence": "high",
+    "evidence": "entry 21 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_DestBlendAlpha": {
+    "address": "0x821FE0F8",
+    "confidence": "high",
+    "evidence": "entry 22 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_DestBlendAlpha": {
+    "address": "0x821FE158",
+    "confidence": "high",
+    "evidence": "entry 22 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_BlendOpAlpha": {
+    "address": "0x821FE018",
+    "confidence": "high",
+    "evidence": "entry 23 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_BlendOpAlpha": {
+    "address": "0x821FE078",
+    "confidence": "high",
+    "evidence": "entry 23 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_AlphaTestEnable": {
+    "address": "0x821FDDA0",
+    "confidence": "high",
+    "evidence": "entry 24 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_AlphaTestEnable": {
+    "address": "0x821FDDC8",
+    "confidence": "high",
+    "evidence": "entry 24 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_AlphaRef": {
+    "address": "0x821FE200",
+    "confidence": "high",
+    "evidence": "entry 25 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_AlphaRef": {
+    "address": "0x821FE238",
+    "confidence": "high",
+    "evidence": "entry 25 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_AlphaFunc": {
+    "address": "0x821FE260",
+    "confidence": "high",
+    "evidence": "entry 26 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_AlphaFunc": {
+    "address": "0x821FE280",
+    "confidence": "high",
+    "evidence": "entry 26 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_StencilEnable": {
+    "address": "0x821FE510",
+    "confidence": "high",
+    "evidence": "entry 27 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_StencilEnable": {
+    "address": "0x821FE548",
+    "confidence": "high",
+    "evidence": "entry 27 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_TwoSidedStencilMode": {
+    "address": "0x821FE550",
+    "confidence": "high",
+    "evidence": "entry 28 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_TwoSidedStencilMode": {
+    "address": "0x821FE578",
+    "confidence": "high",
+    "evidence": "entry 28 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_StencilFail": {
+    "address": "0x821FE5B8",
+    "confidence": "high",
+    "evidence": "entry 29 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_StencilFail": {
+    "address": "0x821FE5E0",
+    "confidence": "high",
+    "evidence": "entry 29 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_StencilZFail": {
+    "address": "0x821FE5F0",
+    "confidence": "high",
+    "evidence": "entry 30 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_StencilZFail": {
+    "address": "0x821FE618",
+    "confidence": "high",
+    "evidence": "entry 30 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_StencilPass": {
+    "address": "0x821FE628",
+    "confidence": "high",
+    "evidence": "entry 31 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_StencilPass": {
+    "address": "0x821FE648",
+    "confidence": "high",
+    "evidence": "entry 31 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_StencilFunc": {
+    "address": "0x821FE588",
+    "confidence": "high",
+    "evidence": "entry 32 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_StencilFunc": {
+    "address": "0x821FE5A8",
+    "confidence": "high",
+    "evidence": "entry 32 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_StencilRef": {
+    "address": "0x821FE728",
+    "confidence": "high",
+    "evidence": "entry 33 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_StencilRef": {
+    "address": "0x821FE740",
+    "confidence": "high",
+    "evidence": "entry 33 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_StencilMask": {
+    "address": "0x821FE748",
+    "confidence": "high",
+    "evidence": "entry 34 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_StencilMask": {
+    "address": "0x821FE760",
+    "confidence": "high",
+    "evidence": "entry 34 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_StencilWriteMask": {
+    "address": "0x821FE768",
+    "confidence": "high",
+    "evidence": "entry 35 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_StencilWriteMask": {
+    "address": "0x821FE780",
+    "confidence": "high",
+    "evidence": "entry 35 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_CCWStencilFail": {
+    "address": "0x821FE688",
+    "confidence": "high",
+    "evidence": "entry 36 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_CCWStencilFail": {
+    "address": "0x821FE6B0",
+    "confidence": "high",
+    "evidence": "entry 36 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_CCWStencilZFail": {
+    "address": "0x821FE6C0",
+    "confidence": "high",
+    "evidence": "entry 37 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_CCWStencilZFail": {
+    "address": "0x821FE6E8",
+    "confidence": "high",
+    "evidence": "entry 37 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_CCWStencilPass": {
+    "address": "0x821FE6F8",
+    "confidence": "high",
+    "evidence": "entry 38 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_CCWStencilPass": {
+    "address": "0x821FE718",
+    "confidence": "high",
+    "evidence": "entry 38 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_CCWStencilFunc": {
+    "address": "0x821FE658",
+    "confidence": "high",
+    "evidence": "entry 39 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_CCWStencilFunc": {
+    "address": "0x821FE678",
+    "confidence": "high",
+    "evidence": "entry 39 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_CCWStencilRef": {
+    "address": "0x821FE788",
+    "confidence": "high",
+    "evidence": "entry 40 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_CCWStencilRef": {
+    "address": "0x821FE7A0",
+    "confidence": "high",
+    "evidence": "entry 40 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_CCWStencilMask": {
+    "address": "0x821FE7A8",
+    "confidence": "high",
+    "evidence": "entry 41 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_CCWStencilMask": {
+    "address": "0x821FE7C0",
+    "confidence": "high",
+    "evidence": "entry 41 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_CCWStencilWriteMask": {
+    "address": "0x821FE7C8",
+    "confidence": "high",
+    "evidence": "entry 42 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_CCWStencilWriteMask": {
+    "address": "0x821FE7E0",
+    "confidence": "high",
+    "evidence": "entry 42 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_ClipPlaneEnable": {
+    "address": "0x821FE7E8",
+    "confidence": "high",
+    "evidence": "entry 43 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_ClipPlaneEnable": {
+    "address": "0x821FE828",
+    "confidence": "high",
+    "evidence": "entry 43 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_PointSize": {
+    "address": "0x821FEB20",
+    "confidence": "high",
+    "evidence": "entry 44 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_PointSize": {
+    "address": "0x821FEB68",
+    "confidence": "high",
+    "evidence": "entry 44 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_PointSizeMin": {
+    "address": "0x821FEB78",
+    "confidence": "high",
+    "evidence": "entry 45 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_PointSizeMin": {
+    "address": "0x821FEBB8",
+    "confidence": "high",
+    "evidence": "entry 45 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_PointSpriteEnable": {
+    "address": "0x821FEB10",
+    "confidence": "high",
+    "evidence": "entry 46 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_PointSpriteEnable": {
+    "address": "0x821FEB18",
+    "confidence": "high",
+    "evidence": "entry 46 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_PointSizeMax": {
+    "address": "0x821FEBC8",
+    "confidence": "high",
+    "evidence": "entry 47 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_PointSizeMax": {
+    "address": "0x821FEC08",
+    "confidence": "high",
+    "evidence": "entry 47 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_MultiSampleAntiAlias": {
+    "address": "0x821FE9C0",
+    "confidence": "high",
+    "evidence": "entry 48 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_MultiSampleAntiAlias": {
+    "address": "0x821FE9E0",
+    "confidence": "high",
+    "evidence": "entry 48 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_MultiSampleMask": {
+    "address": "0x821FE9F0",
+    "confidence": "high",
+    "evidence": "entry 49 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_MultiSampleMask": {
+    "address": "0x821FEA08",
+    "confidence": "high",
+    "evidence": "entry 49 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_ScissorTestEnable": {
+    "address": "0x821FE838",
+    "confidence": "high",
+    "evidence": "entry 50 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_ScissorTestEnable": {
+    "address": "0x821FE848",
+    "confidence": "high",
+    "evidence": "entry 50 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_SlopeScaleDepthBias": {
+    "address": "0x821FE850",
+    "confidence": "high",
+    "evidence": "entry 51 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_SlopeScaleDepthBias": {
+    "address": "0x821FE8F8",
+    "confidence": "high",
+    "evidence": "entry 51 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_DepthBias": {
+    "address": "0x821FE918",
+    "confidence": "high",
+    "evidence": "entry 52 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_DepthBias": {
+    "address": "0x821FE9B0",
+    "confidence": "high",
+    "evidence": "entry 52 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_ColorWriteEnable": {
+    "address": "0x821FEA10",
+    "confidence": "high",
+    "evidence": "entry 53 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_ColorWriteEnable": {
+    "address": "0x821FEA48",
+    "confidence": "high",
+    "evidence": "entry 53 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_ColorWriteEnable1": {
+    "address": "0x821FEA50",
+    "confidence": "high",
+    "evidence": "entry 54 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_ColorWriteEnable1": {
+    "address": "0x821FEA88",
+    "confidence": "high",
+    "evidence": "entry 54 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_ColorWriteEnable2": {
+    "address": "0x821FEA90",
+    "confidence": "high",
+    "evidence": "entry 55 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_ColorWriteEnable2": {
+    "address": "0x821FEAC8",
+    "confidence": "high",
+    "evidence": "entry 55 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_ColorWriteEnable3": {
+    "address": "0x821FEAD0",
+    "confidence": "high",
+    "evidence": "entry 56 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_ColorWriteEnable3": {
+    "address": "0x821FEB08",
+    "confidence": "high",
+    "evidence": "entry 56 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_TessellationMode": {
+    "address": "0x821FF298",
+    "confidence": "high",
+    "evidence": "entry 57 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_TessellationMode": {
+    "address": "0x821FF2C0",
+    "confidence": "high",
+    "evidence": "entry 57 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_MinTessellationLevel": {
+    "address": "0x821FF228",
+    "confidence": "high",
+    "evidence": "entry 58 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_MinTessellationLevel": {
+    "address": "0x821FF250",
+    "confidence": "high",
+    "evidence": "entry 58 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_MaxTessellationLevel": {
+    "address": "0x821FF260",
+    "confidence": "high",
+    "evidence": "entry 59 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_MaxTessellationLevel": {
+    "address": "0x821FF288",
+    "confidence": "high",
+    "evidence": "entry 59 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_Wrap0": {
+    "address": "0x821FEC18",
+    "confidence": "high",
+    "evidence": "entry 60 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_Wrap0": {
+    "address": "0x821FEE78",
+    "confidence": "high",
+    "evidence": "entry 60 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_Wrap1": {
+    "address": "0x821FEC38",
+    "confidence": "high",
+    "evidence": "entry 61 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_Wrap1": {
+    "address": "0x821FEE88",
+    "confidence": "high",
+    "evidence": "entry 61 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_Wrap2": {
+    "address": "0x821FEC60",
+    "confidence": "high",
+    "evidence": "entry 62 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_Wrap2": {
+    "address": "0x821FEE98",
+    "confidence": "high",
+    "evidence": "entry 62 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_Wrap3": {
+    "address": "0x821FEC88",
+    "confidence": "high",
+    "evidence": "entry 63 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_Wrap3": {
+    "address": "0x821FEEA8",
+    "confidence": "high",
+    "evidence": "entry 63 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_Wrap4": {
+    "address": "0x821FECB0",
+    "confidence": "high",
+    "evidence": "entry 64 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_Wrap4": {
+    "address": "0x821FEEB8",
+    "confidence": "high",
+    "evidence": "entry 64 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_Wrap5": {
+    "address": "0x821FECD8",
+    "confidence": "high",
+    "evidence": "entry 65 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_Wrap5": {
+    "address": "0x821FEEC8",
+    "confidence": "high",
+    "evidence": "entry 65 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_Wrap6": {
+    "address": "0x821FED00",
+    "confidence": "high",
+    "evidence": "entry 66 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_Wrap6": {
+    "address": "0x821FEED8",
+    "confidence": "high",
+    "evidence": "entry 66 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_Wrap7": {
+    "address": "0x821FED28",
+    "confidence": "high",
+    "evidence": "entry 67 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_Wrap7": {
+    "address": "0x821FEEE8",
+    "confidence": "high",
+    "evidence": "entry 67 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_Wrap8": {
+    "address": "0x821FED48",
+    "confidence": "high",
+    "evidence": "entry 68 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_Wrap8": {
+    "address": "0x821FEEF8",
+    "confidence": "high",
+    "evidence": "entry 68 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_Wrap9": {
+    "address": "0x821FED68",
+    "confidence": "high",
+    "evidence": "entry 69 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_Wrap9": {
+    "address": "0x821FEF08",
+    "confidence": "high",
+    "evidence": "entry 69 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_Wrap10": {
+    "address": "0x821FED90",
+    "confidence": "high",
+    "evidence": "entry 70 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_Wrap10": {
+    "address": "0x821FEF18",
+    "confidence": "high",
+    "evidence": "entry 70 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_Wrap11": {
+    "address": "0x821FEDB8",
+    "confidence": "high",
+    "evidence": "entry 71 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_Wrap11": {
+    "address": "0x821FEF28",
+    "confidence": "high",
+    "evidence": "entry 71 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_Wrap12": {
+    "address": "0x821FEDE0",
+    "confidence": "high",
+    "evidence": "entry 72 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_Wrap12": {
+    "address": "0x821FEF38",
+    "confidence": "high",
+    "evidence": "entry 72 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_Wrap13": {
+    "address": "0x821FEE08",
+    "confidence": "high",
+    "evidence": "entry 73 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_Wrap13": {
+    "address": "0x821FEF48",
+    "confidence": "high",
+    "evidence": "entry 73 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_Wrap14": {
+    "address": "0x821FEE30",
+    "confidence": "high",
+    "evidence": "entry 74 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_Wrap14": {
+    "address": "0x821FEF58",
+    "confidence": "high",
+    "evidence": "entry 74 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_Wrap15": {
+    "address": "0x821FEE58",
+    "confidence": "high",
+    "evidence": "entry 75 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_Wrap15": {
+    "address": "0x821FEF68",
+    "confidence": "high",
+    "evidence": "entry 75 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_ViewportEnable": {
+    "address": "0x821FEF78",
+    "confidence": "high",
+    "evidence": "entry 76 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_ViewportEnable": {
+    "address": "0x821FEFB8",
+    "confidence": "high",
+    "evidence": "entry 76 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_HighPrecisionBlendEnable": {
+    "address": "0x821FEFC8",
+    "confidence": "high",
+    "evidence": "entry 77 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_HighPrecisionBlendEnable": {
+    "address": "0x821FF058",
+    "confidence": "high",
+    "evidence": "entry 77 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_HighPrecisionBlendEnable1": {
+    "address": "0x821FF060",
+    "confidence": "high",
+    "evidence": "entry 78 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_HighPrecisionBlendEnable1": {
+    "address": "0x821FF0F0",
+    "confidence": "high",
+    "evidence": "entry 78 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_HighPrecisionBlendEnable2": {
+    "address": "0x821FF0F8",
+    "confidence": "high",
+    "evidence": "entry 79 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_HighPrecisionBlendEnable2": {
+    "address": "0x821FF188",
+    "confidence": "high",
+    "evidence": "entry 79 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_HighPrecisionBlendEnable3": {
+    "address": "0x821FF190",
+    "confidence": "high",
+    "evidence": "entry 80 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_HighPrecisionBlendEnable3": {
+    "address": "0x821FF220",
+    "confidence": "high",
+    "evidence": "entry 80 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_HalfPixelOffset": {
+    "address": "0x821FF2D0",
+    "confidence": "high",
+    "evidence": "entry 81 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_HalfPixelOffset": {
+    "address": "0x821FF2F8",
+    "confidence": "high",
+    "evidence": "entry 81 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_PrimitiveResetEnable": {
+    "address": "0x821FF308",
+    "confidence": "high",
+    "evidence": "entry 82 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_PrimitiveResetEnable": {
+    "address": "0x821FF328",
+    "confidence": "high",
+    "evidence": "entry 82 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_PrimitiveResetIndex": {
+    "address": "0x821FF338",
+    "confidence": "high",
+    "evidence": "entry 83 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_PrimitiveResetIndex": {
+    "address": "0x821FF358",
+    "confidence": "high",
+    "evidence": "entry 83 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_AlphaToMaskEnable": {
+    "address": "0x821FF360",
+    "confidence": "high",
+    "evidence": "entry 84 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_AlphaToMaskEnable": {
+    "address": "0x821FF380",
+    "confidence": "high",
+    "evidence": "entry 84 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_AlphaToMaskOffsets": {
+    "address": "0x821FF390",
+    "confidence": "high",
+    "evidence": "entry 85 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_AlphaToMaskOffsets": {
+    "address": "0x821FF3B0",
+    "confidence": "high",
+    "evidence": "entry 85 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_GuardBand_X": {
+    "address": "0x821FF3C8",
+    "confidence": "high",
+    "evidence": "entry 86 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_GuardBand_X": {
+    "address": "0x821FF3F0",
+    "confidence": "high",
+    "evidence": "entry 86 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_GuardBand_Y": {
+    "address": "0x821FF3F8",
+    "confidence": "high",
+    "evidence": "entry 87 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_GuardBand_Y": {
+    "address": "0x821FF420",
+    "confidence": "high",
+    "evidence": "entry 87 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_DiscardBand_X": {
+    "address": "0x821FF428",
+    "confidence": "high",
+    "evidence": "entry 88 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_DiscardBand_X": {
+    "address": "0x821FF448",
+    "confidence": "high",
+    "evidence": "entry 88 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_DiscardBand_Y": {
+    "address": "0x821FF450",
+    "confidence": "high",
+    "evidence": "entry 89 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_DiscardBand_Y": {
+    "address": "0x821FF478",
+    "confidence": "high",
+    "evidence": "entry 89 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_HiStencilEnable": {
+    "address": "0x821FF518",
+    "confidence": "high",
+    "evidence": "entry 90 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_HiStencilEnable": {
+    "address": "0x821FF538",
+    "confidence": "high",
+    "evidence": "entry 90 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_HiStencilWriteEnable": {
+    "address": "0x821FF548",
+    "confidence": "high",
+    "evidence": "entry 91 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_HiStencilWriteEnable": {
+    "address": "0x821FF568",
+    "confidence": "high",
+    "evidence": "entry 91 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_HiStencilFunc": {
+    "address": "0x821FF578",
+    "confidence": "high",
+    "evidence": "entry 92 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_HiStencilFunc": {
+    "address": "0x821FF598",
+    "confidence": "high",
+    "evidence": "entry 92 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_HiStencilRef": {
+    "address": "0x821FF5A8",
+    "confidence": "high",
+    "evidence": "entry 93 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_HiStencilRef": {
+    "address": "0x821FF5C0",
+    "confidence": "high",
+    "evidence": "entry 93 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_PresentInterval": {
+    "address": "0x821FF5C8",
+    "confidence": "high",
+    "evidence": "entry 94 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_PresentInterval": {
+    "address": "0x821FF5D0",
+    "confidence": "high",
+    "evidence": "entry 94 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_PresentImmediateThreshold": {
+    "address": "0x821FF5D8",
+    "confidence": "high",
+    "evidence": "entry 95 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_PresentImmediateThreshold": {
+    "address": "0x821FF5E8",
+    "confidence": "high",
+    "evidence": "entry 95 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_HiZEnable": {
+    "address": "0x821FF480",
+    "confidence": "high",
+    "evidence": "entry 96 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_HiZEnable": {
+    "address": "0x821FF4A0",
+    "confidence": "high",
+    "evidence": "entry 96 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_HiZWriteEnable": {
+    "address": "0x821FF4B0",
+    "confidence": "high",
+    "evidence": "entry 97 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_HiZWriteEnable": {
+    "address": "0x821FF508",
+    "confidence": "high",
+    "evidence": "entry 97 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_LastPixel": {
+    "address": "0x821FE390",
+    "confidence": "high",
+    "evidence": "entry 98 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_LastPixel": {
+    "address": "0x821FE3B8",
+    "confidence": "high",
+    "evidence": "entry 98 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_LineWidth": {
+    "address": "0x821FE3C8",
+    "confidence": "high",
+    "evidence": "entry 99 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_LineWidth": {
+    "address": "0x821FE408",
+    "confidence": "high",
+    "evidence": "entry 99 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetRenderState_Buffer2Frames": {
+    "address": "0x821FE438",
+    "confidence": "high",
+    "evidence": "entry 100 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_GetRenderState_Buffer2Frames": {
+    "address": "0x821FE458",
+    "confidence": "high",
+    "evidence": "entry 100 of the game's table at 0x82BF4880"
+  },
+  "D3DDevice_SetSamplerState_AddressU": {
+    "address": "0x821FFD70",
+    "confidence": "high",
+    "evidence": "entry 0 of the game's table at 0x82BF4D40"
+  },
+  "D3DDevice_GetSamplerState_AddressU": {
+    "address": "0x821FFDA8",
+    "confidence": "high",
+    "evidence": "entry 0 of the game's table at 0x82BF4D40"
+  },
+  "D3DDevice_SetSamplerState_AddressV": {
+    "address": "0x821FFDC0",
+    "confidence": "high",
+    "evidence": "entry 1 of the game's table at 0x82BF4D40"
+  },
+  "D3DDevice_GetSamplerState_AddressV": {
+    "address": "0x821FFDF8",
+    "confidence": "high",
+    "evidence": "entry 1 of the game's table at 0x82BF4D40"
+  },
+  "D3DDevice_SetSamplerState_AddressW": {
+    "address": "0x821FFE10",
+    "confidence": "high",
+    "evidence": "entry 2 of the game's table at 0x82BF4D40"
+  },
+  "D3DDevice_GetSamplerState_AddressW": {
+    "address": "0x821FFE48",
+    "confidence": "high",
+    "evidence": "entry 2 of the game's table at 0x82BF4D40"
+  },
+  "D3DDevice_SetSamplerState_BorderColor": {
+    "address": "0x821FFD00",
+    "confidence": "high",
+    "evidence": "entry 3 of the game's table at 0x82BF4D40"
+  },
+  "D3DDevice_GetSamplerState_BorderColor": {
+    "address": "0x821FFD50",
+    "confidence": "high",
+    "evidence": "entry 3 of the game's table at 0x82BF4D40"
+  },
+  "D3DDevice_SetSamplerState_MagFilter": {
+    "address": "0x821FF7A0",
+    "confidence": "high",
+    "evidence": "entry 4 of the game's table at 0x82BF4D40"
+  },
+  "D3DDevice_GetSamplerState_MagFilter": {
+    "address": "0x821FF868",
+    "confidence": "high",
+    "evidence": "entry 4 of the game's table at 0x82BF4D40"
+  },
+  "D3DDevice_SetSamplerState_MinFilter": {
+    "address": "0x821FF5F8",
+    "confidence": "high",
+    "evidence": "entry 5 of the game's table at 0x82BF4D40"
+  },
+  "D3DDevice_GetSamplerState_MinFilter": {
+    "address": "0x821FF6C0",
+    "confidence": "high",
+    "evidence": "entry 5 of the game's table at 0x82BF4D40"
+  },
+  "D3DDevice_SetSamplerState_MipFilter": {
+    "address": "0x821FF940",
+    "confidence": "high",
+    "evidence": "entry 6 of the game's table at 0x82BF4D40"
+  },
+  "D3DDevice_GetSamplerState_MipFilter": {
+    "address": "0x821FF980",
+    "confidence": "high",
+    "evidence": "entry 6 of the game's table at 0x82BF4D40"
+  },
+  "D3DDevice_SetSamplerState_MipMapLodBias": {
+    "address": "0x821FFB60",
+    "confidence": "high",
+    "evidence": "entry 7 of the game's table at 0x82BF4D40"
+  },
+  "D3DDevice_GetSamplerState_MipMapLodBias": {
+    "address": "0x821FFBC0",
+    "confidence": "high",
+    "evidence": "entry 7 of the game's table at 0x82BF4D40"
+  },
+  "D3DDevice_SetSamplerState_MaxMipLevel": {
+    "address": "0x821FFC00",
+    "confidence": "high",
+    "evidence": "entry 8 of the game's table at 0x82BF4D40"
+  },
+  "D3DDevice_GetSamplerState_MaxMipLevel": {
+    "address": "0x821FFC70",
+    "confidence": "high",
+    "evidence": "entry 8 of the game's table at 0x82BF4D40"
+  },
+  "D3DDevice_SetSamplerState_MaxAnisotropy": {
+    "address": "0x821FFA40",
+    "confidence": "high",
+    "evidence": "entry 9 of the game's table at 0x82BF4D40"
+  },
+  "D3DDevice_GetSamplerState_MaxAnisotropy": {
+    "address": "0x821FFAA8",
+    "confidence": "high",
+    "evidence": "entry 9 of the game's table at 0x82BF4D40"
+  },
+  "D3DDevice_SetSamplerState_MagFilterZ": {
+    "address": "0x821FF8A0",
+    "confidence": "high",
+    "evidence": "entry 10 of the game's table at 0x82BF4D40"
+  },
+  "D3DDevice_GetSamplerState_MagFilterZ": {
+    "address": "0x821FF930",
+    "confidence": "high",
+    "evidence": "entry 10 of the game's table at 0x82BF4D40"
+  },
+  "D3DDevice_SetSamplerState_MinFilterZ": {
+    "address": "0x821FF6F8",
+    "confidence": "high",
+    "evidence": "entry 11 of the game's table at 0x82BF4D40"
+  },
+  "D3DDevice_GetSamplerState_MinFilterZ": {
+    "address": "0x821FF790",
+    "confidence": "high",
+    "evidence": "entry 11 of the game's table at 0x82BF4D40"
+  },
+  "D3DDevice_SetSamplerState_SeparateZFilterEnable": {
+    "address": "0x821FF998",
+    "confidence": "high",
+    "evidence": "entry 12 of the game's table at 0x82BF4D40"
+  },
+  "D3DDevice_GetSamplerState_SeparateZFilterEnable": {
+    "address": "0x821FFA30",
+    "confidence": "high",
+    "evidence": "entry 12 of the game's table at 0x82BF4D40"
+  },
+  "D3DDevice_SetSamplerState_MinMipLevel": {
+    "address": "0x821FFC80",
+    "confidence": "high",
+    "evidence": "entry 13 of the game's table at 0x82BF4D40"
+  },
+  "D3DDevice_GetSamplerState_MinMipLevel": {
+    "address": "0x821FFCF0",
+    "confidence": "high",
+    "evidence": "entry 13 of the game's table at 0x82BF4D40"
+  },
+  "D3DDevice_SetSamplerState_TrilinearThreshold": {
+    "address": "0x821FFE60",
+    "confidence": "high",
+    "evidence": "entry 14 of the game's table at 0x82BF4D40"
+  },
+  "D3DDevice_GetSamplerState_TrilinearThreshold": {
+    "address": "0x821FFEA0",
+    "confidence": "high",
+    "evidence": "entry 14 of the game's table at 0x82BF4D40"
+  },
+  "D3DDevice_SetSamplerState_AnisotropyBias": {
+    "address": "0x821FFAB8",
+    "confidence": "high",
+    "evidence": "entry 15 of the game's table at 0x82BF4D40"
+  },
+  "D3DDevice_GetSamplerState_AnisotropyBias": {
+    "address": "0x821FFB18",
+    "confidence": "high",
+    "evidence": "entry 15 of the game's table at 0x82BF4D40"
+  },
+  "D3DDevice_SetSamplerState_HGradientExpBias": {
+    "address": "0x821FFEB8",
+    "confidence": "high",
+    "evidence": "entry 16 of the game's table at 0x82BF4D40"
+  },
+  "D3DDevice_GetSamplerState_HGradientExpBias": {
+    "address": "0x821FFEF8",
+    "confidence": "high",
+    "evidence": "entry 16 of the game's table at 0x82BF4D40"
+  },
+  "D3DDevice_SetSamplerState_VGradientExpBias": {
+    "address": "0x821FFF10",
+    "confidence": "high",
+    "evidence": "entry 17 of the game's table at 0x82BF4D40"
+  },
+  "D3DDevice_GetSamplerState_VGradientExpBias": {
+    "address": "0x821FFF50",
+    "confidence": "high",
+    "evidence": "entry 17 of the game's table at 0x82BF4D40"
+  },
+  "D3DDevice_SetSamplerState_WhiteBorderColorW": {
+    "address": "0x821FFF68",
+    "confidence": "high",
+    "evidence": "entry 18 of the game's table at 0x82BF4D40"
+  },
+  "D3DDevice_GetSamplerState_WhiteBorderColorW": {
+    "address": "0x821FFFA8",
+    "confidence": "high",
+    "evidence": "entry 18 of the game's table at 0x82BF4D40"
+  },
+  "D3DDevice_SetSamplerState_PointBorderEnable": {
+    "address": "0x821FFFC0",
+    "confidence": "high",
+    "evidence": "entry 19 of the game's table at 0x82BF4D40"
+  },
+  "D3DDevice_GetSamplerState_PointBorderEnable": {
+    "address": "0x82200008",
+    "confidence": "high",
+    "evidence": "entry 19 of the game's table at 0x82BF4D40"
+  },
+  "D3DDevice_AcquireThreadOwnership": {
+    "address": null,
+    "confidence": "high",
+    "evidence": "not linked: no function of the library does this"
+  },
+  "D3DDevice_ReleaseThreadOwnership": {
+    "address": null,
+    "confidence": "high",
+    "evidence": "not linked: no function of the library does this"
+  },
+  "D3DDevice_GetDisplayMode": {
+    "address": null,
+    "confidence": "high",
+    "evidence": "not linked: no function of the library does this"
+  },
+  "D3D_IsFusion": {
+    "address": null,
+    "confidence": "high",
+    "evidence": "not linked: no function of the library does this"
+  },
+  "D3D_CDevice_BeginRingManual": {
+    "address": null,
+    "confidence": "high",
+    "evidence": "0x82746C38 fits, but it is any class's getter of +48 as well: not hooked"
+  },
+  "D3D_CBlocker_Check": {
+    "address": null,
+    "confidence": "high",
+    "evidence": "not linked: no function of the library does this"
+  },
+  "D3DDevice_BeginTiling": {
+    "address": null,
+    "confidence": "high",
+    "evidence": "not linked: no function of the library does this"
+  },
+  "D3DDevice_EndTiling": {
+    "address": null,
+    "confidence": "high",
+    "evidence": "not linked: no function of the library does this"
+  },
+  "D3DVertexBuffer_Unlock": {
+    "address": null,
+    "confidence": "high",
+    "evidence": "not linked: no function of the library does this"
+  },
+  "D3DVertexBuffer_Lock": {
+    "address": null,
+    "confidence": "high",
+    "evidence": "not linked: no function of the library does this"
+  },
+  "D3DIndexBuffer_Lock": {
+    "address": null,
+    "confidence": "high",
+    "evidence": "not linked: no function of the library does this"
+  },
+  "D3DArrayTexture_LockRect": {
+    "address": null,
+    "confidence": "high",
+    "evidence": "not linked: no function of the library does this"
+  },
+  "D3DLineTexture_LockRect": {
+    "address": null,
+    "confidence": "high",
+    "evidence": "the signature's 0x82531540 is a call into the kernel, not this"
+  },
+  "D3D_Lock3DSurface_Thunk": {
+    "address": null,
+    "confidence": "high",
+    "evidence": "not linked: no function of the library does this"
+  },
+  "D3DArrayTexture_GetArraySize": {
+    "address": null,
+    "confidence": "high",
+    "evidence": "not linked: no function of the library does this"
+  },
+  "D3DConstantBuffer_Unlock": {
+    "address": null,
+    "confidence": "high",
+    "evidence": "not linked: no function of the library does this"
+  },
+  "D3DDevice_CreateVertexBuffer": {
+    "address": null,
+    "confidence": "high",
+    "evidence": "not linked: no function of the library does this"
+  },
+  "D3DDevice_CreateIndexBuffer": {
+    "address": null,
+    "confidence": "high",
+    "evidence": "not linked: no function of the library does this"
+  },
+  "D3D_ResetAllState": {
+    "address": null,
+    "confidence": "high",
+    "evidence": "not linked: no function of the library does this"
+  },
+  "D3D_InvalidateConstants": {
+    "address": null,
+    "confidence": "high",
+    "evidence": "not linked: no function of the library does this"
+  },
+  "D3DDevice_SetRenderTarget_Thunk": {
+    "address": null,
+    "confidence": "high",
+    "evidence": "not linked: no function of the library does this"
+  },
+  "D3DDevice_GetRenderTarget": {
+    "address": null,
+    "confidence": "high",
+    "evidence": "not linked: no function of the library does this"
+  },
+  "D3DDevice_GetDepthStencilSurface": {
+    "address": null,
+    "confidence": "high",
+    "evidence": "not linked: no function of the library does this"
+  },
+  "D3DDevice_GetStreamSource": {
+    "address": null,
+    "confidence": "high",
+    "evidence": "not linked: no function of the library does this"
+  },
+  "D3DDevice_GetViewport": {
+    "address": null,
+    "confidence": "high",
+    "evidence": "not linked: no function of the library does this"
+  },
+  "D3DDevice_SetClipPlane": {
+    "address": null,
+    "confidence": "high",
+    "evidence": "not linked: no function of the library does this"
+  },
+  "D3DDevice_SetVertexFetchConstant": {
+    "address": null,
+    "confidence": "high",
+    "evidence": "not linked: no function of the library does this"
+  },
+  "D3DDevice_EndIndexedVertices": {
+    "address": null,
+    "confidence": "high",
+    "evidence": "not linked: no function of the library does this"
+  }
+}

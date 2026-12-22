@@ -15498,7 +15498,7 @@ VertexDeclarationRecord &NoDeclaration() {
 // Its D3DVERTEXELEMENT9s (12 bytes each, ended by D3DDECL_END) are at +52 of the declaration, inside the device
 // snapshot, so a draw reads them from its own snapshot; at most 15 before the device's next field (+0x3088). One record
 // per distinct element list; each new list is logged once with its elements, to check the layout.
-constexpr u32 kDeviceDeclarationOffset = 0x2F98;
+constexpr u32 kDeviceDeclarationOffset = 0x2FA0;  // halowars-nx: 0x2F98->0x2FA0
 constexpr u32 kDeclarationElementsOffset = 52;
 constexpr u32 kDeviceDeclarationMaxElements = 15;
 // culdcept-nx (2026-11-19): draw.h's field map counts these bytes as the declaration (FieldOfOffset).
@@ -15569,14 +15569,11 @@ const VertexDeclarationRecord *GuestDeclarationLocked(u32 declaration_va) {
     return nullptr;
   const u8 *first = bytes + kDeclarationElementsOffset;
   const auto *elements = reinterpret_cast<const GuestVertexElement *>(first);
-  u32 count = 0;
-  while (count < kGuestDeclarationMaxElements && u32(elements[count].Type) != kDeclTypeUnused)
-    ++count;
-  if (count == kGuestDeclarationMaxElements) {  // no end: the object's own count
-    count = words[kGuestDeclarationCountOffset / 4];
-    if (count > kGuestDeclarationMaxElements)
-      return nullptr;
-  }
+  // halowars-nx: the object's own count. XDK 2.0.7776's initializer copies no D3DDECL_END, so a search for the end
+  // reads what follows the object in the heap.
+  const u32 count = words[kGuestDeclarationCountOffset / 4];
+  if (count > kGuestDeclarationMaxElements)
+    return nullptr;
   if (!count)
     return nullptr;
   const uint64_t hash = XXH3_64bits(first, count * 12);
