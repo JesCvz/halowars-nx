@@ -3399,6 +3399,13 @@ TextureBinding BindTextureLocked(u32 texture_va, const TextureFetch &device_fetc
            !SignsOnly(t.desc, desc);  // sasrt-nx: SignsOnly
   };
   u32 slot_key = as_stacked ? texture_va | 1 : texture_va;  // kameo-nx (2026-11-03)
+  // halowars-nx: a header the game has used again since (a stack temporary) no longer says stacked. What a resolve wrote
+  // through it is still the texture this fetch reads (the shadow cascades), not a second one made from guest memory.
+  if (as_stacked) {
+    const std::unique_ptr<HostTexture> &own = TextureSlot(texture_va);
+    if (own && own->gpu_written && own->stacked && SameData(own->desc, desc))
+      slot_key = texture_va;
+  }
   // Port 614 (f3_depth_resolve_own_address_read): the depth resolve destination at this address read as 8_8_8_8 through
   // its words: a slot of its own (| 2), the destination kept. Texture headers are 4-byte aligned: bits 0 and 1 are free.
   static const bool own_address_read = REXCVAR_GET(f3_depth_resolve_own_address_read);
