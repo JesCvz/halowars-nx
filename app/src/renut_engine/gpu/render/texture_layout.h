@@ -73,7 +73,7 @@ enum class TextureSign : u32 {
 // writes it (see the file comment):
 //   0: type 0-1 (2 = texture), signs 2-9, clamp U/V/W 10-12/13-15/16-18,
 //      pitch / 32 texels 22-30, tiled 31
-//   1: format 0-5, endian 6-7, stacked 10, base address 12-31
+//   1: format 0-5, endian 6-7, stacked 10, nearest clamp policy 11, base address 12-31
 //   2: size (see Size)
 //   3: number format 0, swizzle 1-12, exponent adjust 13-18, mag / min / mip
 //      filter 19-20 / 21-22 / 23-24, anisotropy 25-27, border 31
@@ -117,11 +117,16 @@ struct TextureFetch {
   GpuTextureFormat Format() const { return GpuTextureFormat(dword[1] & 0x3F); }
   u32 Endian() const { return (dword[1] >> 6) & 3; }
   bool Stacked() const { return (dword[1] >> 10) & 1; }
-  // halowars-nx: a plain 2D texture that a shader reads through tfetch3D is sampled as stacked (SampleAsStacked). Bit 11
+  // halowars-nx: a plain 2D texture that a shader reads through tfetch3D is sampled as stacked (SampleAsStacked). The mark
   // tells that from the game's own bit: its memory still has one slice a level, not the four an array's levels are padded
-  // to. Without it every level from 2 on was read at four times its offset, from other textures.
-  static constexpr u32 kSampledAsStacked = 1u << 10 | 1u << 11;
-  bool StackedInMemory() const { return (dword[1] & kSampledAsStacked) == 1u << 10; }
+  // to. Without it every level from 2 on was read at four times its offset, from other textures. Dword 0 bits 19-21 are
+  // the constant's only unused ones (dword 1 bit 11 is the clamp policy, which a real array may set).
+  static constexpr u32 kSampledAsStackedMark = 1u << 19;
+  void SetSampledAsStacked() {
+    dword[0] |= kSampledAsStackedMark;
+    dword[1] |= 1u << 10;
+  }
+  bool StackedInMemory() const { return Stacked() && !(dword[0] & kSampledAsStackedMark); }
   u32 BasePage() const { return dword[1] >> 12; }
 
   u32 Swizzle() const { return (dword[3] >> 1) & 0xFFF; }

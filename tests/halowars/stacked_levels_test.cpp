@@ -18,7 +18,7 @@ int main() {
   for (int i = 0; i < 6; ++i)
     plain.dword[i] = words[i];
   TextureFetch sampled = plain, array = plain;
-  sampled.dword[1] |= TextureFetch::kSampledAsStacked;
+  sampled.SetSampledAsStacked();
   array.dword[1] |= 1u << 10;
   Check("sampled as stacked", sampled.Stacked(), 1);
   Check("level 2", GetTextureLevelLayout(plain, 2).offset, 0x2000);
@@ -35,5 +35,15 @@ int main() {
   Check("base bytes", sampled_base, base);
   Check("mip bytes", sampled_mips, mips);
   Check("a real array's level 2", GetTextureLevelLayout(array, 2).offset, 0x8000);
+  // The game's own clamp policy bit (dword 1 bit 11) on an array changes nothing about where its levels are.
+  TextureFetch clamped = array;
+  clamped.dword[1] |= 1u << 11;
+  Check("a clamped array's level 2", GetTextureLevelLayout(clamped, 2).offset, 0x8000);
+  // The mark is in no field of the constant that the sampler or the layout reads.
+  for (u32 axis = 0; axis < 3; ++axis)
+    Check("clamp mode", u32(sampled.Address(axis)), u32(plain.Address(axis)));
+  Check("pitch", sampled.PitchTexels(), plain.PitchTexels());
+  Check("tiled", sampled.Tiled(), plain.Tiled());
+  Check("dword 1 but for the stacked bit", sampled.dword[1], plain.dword[1] | 1u << 10);
   return failures != 0;
 }

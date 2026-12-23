@@ -178,7 +178,7 @@ namespace {
 
 // Fetch constant bits that describe the texture data (not sampling).
 constexpr u32 kDescMask[6] = {
-    0xFFC003FFu,  // type, signs, pitch, tiled (not clamp modes)
+    0xFFC003FFu | TextureFetch::kSampledAsStackedMark,  // type, signs, pitch, tiled (not clamp modes)
     0xFFFFFFFFu,  // format, endian, stacked, base address
     0xFFFFFFFFu,  // size
     0x0007FFFFu,  // number format, swizzle, exponent adjust (not filters)
@@ -3329,8 +3329,10 @@ TextureBinding BindTextureLocked(u32 texture_va, const TextureFetch &device_fetc
   // kameo-nx (2026-11-03, banjo_renut_fetch3d_on_2d): FillTextures marks a 2D fetch stacked for a shader that reads it through
   // tfetch3D: a host texture of its own (a header can be sampled both ways), reached by the 3D table's stacked path.
   const bool as_stacked = device_fetch.Stacked() && !fetch.Stacked() && fetch.IsTexture();
-  if (as_stacked)
-    fetch.dword[1] |= TextureFetch::kSampledAsStacked;  // halowars-nx: was bit 10 alone
+  if (as_stacked) {
+    fetch.dword[1] |= 1u << 10;
+    fetch.dword[0] |= device_fetch.dword[0] & TextureFetch::kSampledAsStackedMark;  // halowars-nx: marked, not an array
+  }
   // SetTexture copied the header into the device's fetch constant. A header
   // that no longer matches it was a temporary the game has overwritten since
   // (a command buffer runs after its recording thread's stack moved on); the
