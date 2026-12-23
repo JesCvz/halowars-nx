@@ -3,6 +3,7 @@
  */
 #include "renut_engine/gpu/render/textures.h"
 #include "renut_engine/gpu/render/resolve_channel.h"  // halowars-nx
+#include "renut_engine/gpu/render/resolve_levels.h"  // halowars-nx
 #include "renut_engine/gpu/render/resolved_va_table.h"  // port 618
 #include "renut_engine/gpu/render/untile_row.h"  // port 530
 #include "renut_engine/gpu/render/alt_resolve_rule.h"  // port 972
@@ -1266,7 +1267,7 @@ bool Create(HostTexture &t, const TextureFetch &fetch, bool render_target,
   // Port 628 (nier_resolve_dest_levels): the guest's levels for a resolve destination, with host mips off.
   static const bool dest_levels = REXCVAR_GET(nier_resolve_dest_levels);
   if (dest_levels && render_target && host_levels && t.dimension == TextureDimension::Tex2D && !fetch.Stacked() &&
-      !banjo::renut_gpu::HostMipsOn())
+      ResolveGetsGuestLevels(banjo::renut_gpu::HostMipsOn(), ExtraLevels(scale)))  // halowars-nx: was !HostMipsOn()
     t.mip_levels = std::max(1u, std::min({fetch.MaxMipLevel() + 1, size_levels,
                                           32 - u32(std::countl_zero(std::max(w, h)))}));
   // banjo-nx (2026-10-21, banjo_renut_host_mips): off, no host levels at all (as at 1x and below).
