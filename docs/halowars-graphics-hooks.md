@@ -1,7 +1,8 @@
 # Halo Wars: how the graphics can be taken over
 
-Read from `default.xex` 0.0.0.10 (XDK 2.0.7776, D3D9LTCG) on 2026-12-22. Nothing here has run yet: the roles below
-come from reading the code, not from a running game.
+Read from `default.xex` 0.0.0.10 (XDK 2.0.7776, D3D9LTCG) on 2026-12-22, before anything had run. The recommendation
+was followed the same day and works: menus, the first mission and a skirmish are drawn by the renderer on Windows.
+`tools/halowars/d3d_map.json` holds the roles as they are used now, and goes before the table below.
 
 ## Recommendation
 
@@ -25,7 +26,9 @@ What makes it harder:
   set its changed bit at +0x10. The renderer reads this field from the device at a draw, so it should see them. Test this first.
 - **Other inlined states.** Some of the same functions also write +0x2904, +0x2934, +0x293C, +0x2948, +0x2978 and +0x297C.
 - **Direct GPU commands** outside the library: 0x82397C70 (packet 0x27) and 0x82623488 (packet 0x46). 0x82397460 reads
-  the bound shaders, and 0x826885A0 and 0x82688DC0 write runs of words that may be commands. Each needs reading.
+  the bound shaders, and 0x826885A0 and 0x82688DC0 write runs of words that may be commands. 0x82397C70 turned out to
+  set both shaders and is hooked (`SetShaders_hook` in `draw.cpp`). It is game code, so the map, which holds library
+  functions only, does not list it.
 
 ## Roles read from the code
 
@@ -50,8 +53,8 @@ What makes it harder:
   be made from Halo Wars once its hooks run.
 - **Dropped arguments.** Compare each function's arguments with its hook before the first run
   (`tools/arg_regs_compare.py`).
-- **The kit's hooks still have Beautiful Katamari's addresses.** 5 of them land on an unrelated Halo Wars function:
-  0x8255A200, 0x821F1A78, 0x824D2620, 0x824DDC68, 0x824DDBB0. They must be moved before the renderer is built.
+- Done since: the kit's hooks were moved from Beautiful Katamari's addresses to this game's, and
+  `tools/halowars/hook_addresses.py --build app/out/pc` finds none misplaced.
 
 Repeat with `python tools/halowars/hook_report.py --gen app/generated --image out/renut_image.bin --leads out/sig_*.txt`
 (the leads come from `tools/xdk_sigmatch.py find`).

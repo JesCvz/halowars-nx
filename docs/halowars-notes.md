@@ -64,3 +64,72 @@ this game's calling convention first (`tools/read_before_write.py`, `tools/non_a
 - With them, four starts of four reached the main menu, and one went on into the tutorial with working controls, at 30 fps.
 - Test builds: `RENUT_POST_TO=1` stops the speed passes after the first. The code is slower, not different.
 - Open: part of the tutorial's terrain is drawn black or in false colours; the log repeats an "invalid" texture fetch constant.
+
+## The renderer on Windows (2026-12-22)
+
+Measured on one PC at 1280x720, in Release builds. "Mission 1" is only its opening; no mission was finished.
+
+| Run, stopped by us at the end | Length | Result |
+|---|---|---|
+| Mission 1, videos and opening (the vehicle then stands still) | 11 min | no crash |
+| Skirmish on Blood Gulch, quiet | 11.7 min | no crash |
+| Skirmish on Blood Gulch, scouting and fights at the enemy base | 13.8 min | no crash |
+| Skirmish on Blood Gulch, attack on the neutral camp | 4.7 min | no crash |
+
+No run had a missing shader or a draw reported as not drawn.
+
+### Numbers for the Switch
+
+- 30 frames a second, the game's own rate; the lowest 10 seconds in play had 28.8 (frame captures excluded).
+- Up to about 2,030 draws a frame in the skirmish and 1,830 in mission 1.
+- Peak memory of the whole process: 1.3 to 1.4 GB, and 1.9 GB in the run that also made frame captures.
+- Busiest threads: the game's main thread and the render thread, equal at about 24 % of a PC core each in mission 1 and
+  12 % in the skirmish.
+
+### Checks
+
+| Check | Result |
+|---|---|
+| `hook_bypass_check.py` | 366 hooked addresses, 0 bypassed |
+| `unhooked_d3d_check.py --strict` | 39,126 functions, none needs a hook |
+| `hook_addresses.py --build` | 327 hooked addresses, 0 misplaced |
+| `built_ptr_scan.py` | 0 candidates (39,646 functions registered) |
+| Delta layout guard | `retired` in every run |
+| Snapshot verify (`--banjo_renut_snapshot_deltas_verify=true`) | mission 1: 8.8 million draws, 0 differ. Skirmish, three runs: 20 of 14.9 million, 10 of 14.1 million and 17 of 5.6 million differ |
+| `cg13_census.ps1` | not 0, see below |
+
+**The draws that differ.** The check logs the first eight of a run. All of those differ first at the device's word
++0x2E30, and in each run all came within one ten-second report, while the map loaded. 0x82204008 and
+0x82203138 write that word when a thread other than the device's locks memory: it is the range the console must flush
+from its GPU caches, and the renderer does not read it. So it most likely changed while the draw was being copied. Not
+proven for the draws that were not logged. The check was left as it is.
+
+**Denormals (CG-13).** Every run met some, most of them at loading, in these functions. It matters for the Switch build,
+whose one flush mode turns them to 0:
+
+- 0x823E4190: by far the most (two instructions, 136,555 each at loading). It copies the fourth number of a vector.
+- 0x82ACBC18: once a frame in the skirmish. It only compares the number with 1.0, so 0 gives the same answer.
+- 0x829B4E98: 31 times, a division that shortens a vector to a maximum length.
+- In the attack on the camp: at most 4 of 298,240 stretches of code a second.
+
+Only 0x82ACBC18 is shown to be harmless. Read the others before the Switch build relies on the one mode.
+
+### Compared with emulated graphics
+
+The reference is a build with the renderer off, started with `--gpu_allow_invalid_fetch_constants=true`.
+
+- Menus, and the scripted scenes that open mission 1: the same picture.
+- In play, mission 1: not the same. The reference is dim and blue all over, without fog of war, and its minimap shows
+  the whole map. Ours is lit as in the scripted scenes and has fog. In ours, enemy units appear exactly where the lit
+  area reaches them, which is the game's own decision, so the reference looks to be the one at fault. Not proven.
+- The videos of mission 1 and the whole skirmish on Blood Gulch are black in the reference: nothing to compare with.
+
+### Fog of war
+
+Enemy units outside our sight are not drawn at all. At the enemy base, six of them stood within the picture in memory;
+the game sent no draw for them, neither for the picture nor for the shadows. Their models are drawn once a scout sees
+them. Buildings seen before stay, darkened.
+
+### Warnings that mean nothing
+
+"exponent adjust ... which Renut does not apply" is out of date: `sasrt_renut_texture_exp_adjust`, on by default, applies it.
