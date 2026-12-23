@@ -42,6 +42,9 @@ REXCVAR_DEFINE_INT32(audio_dump_output_s, 0, "Audio",
                      "silences from missing frames) that are saved to audio_output.wav; 0 = none");
 REXCVAR_DEFINE_INT32(audio_dump_output_from_s, 0, "Audio",
                      "Diagnostic: seconds of SDL output skipped before the dump");
+REXCVAR_DEFINE_INT32(audio_levels_s, 0, "Audio",
+                     "Diagnostic: every N seconds of game audio, log each speaker's peak and RMS as the game submits "
+                     "them (before the mute, the gain and the stereo fold); 0 = off");
 
 namespace rex::audio::sdl {
 
@@ -250,6 +253,21 @@ void SDLAudioDriver::SubmitFrame(uint32_t frame_ptr) {
   }
 
   std::memcpy(output_frame, input_frame, frame_samples_ * sizeof(float));
+
+  // halowars-nx (2026-12-22): audio_levels_s.
+  if (const int32_t seconds = REXCVAR_GET(audio_levels_s);
+      seconds > 0 && frame_samples_ == channel_samples_ * ChannelLevels::kChannels) {
+    levels_.Add(reinterpret_cast<const uint32_t*>(input_frame), channel_samples_);
+    if (levels_.samples() >= uint64_t(seconds) * frame_frequency_) {
+      std::string line;
+      static constexpr const char* kNames[ChannelLevels::kChannels] = {"L", "R", "C", "LFE", "Ls", "Rs"};
+      for (uint32_t c = 0; c < ChannelLevels::kChannels; ++c) {
+        line += fmt::format(" {} {:.4f}/{:.4f}/{}", kNames[c], levels_.peak(c), levels_.rms(c), levels_.wild(c));
+      }
+      REXAPU_INFO("[audio] levels of {} (peak/rms/wild samples):{}", static_cast<const void*>(this), line);
+      levels_.Clear();
+    }
+  }
 
   static uint32_t sdl_submit_count = 0;
   if (sdl_submit_count < 10) {

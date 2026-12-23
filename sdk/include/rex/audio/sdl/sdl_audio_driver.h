@@ -19,6 +19,7 @@
 #include <vector>
 
 #include <rex/audio/audio_driver.h>
+#include <rex/audio/channel_levels.h>
 #include <rex/thread.h>
 
 #include <SDL3/SDL.h>
@@ -55,6 +56,7 @@ class SDLAudioDriver : public AudioDriver {
   // Diagnostic audio_sdl_burst_frames: already converted samples from the last burst still to be
   // delivered to SDL. Only SDL's audio thread uses them.
   std::vector<float> burst_ = {};
+  ChannelLevels levels_;  // halowars-nx: diagnostic audio_levels_s, only the thread that submits
   size_t read_burst_ = 0;
   // Diagnostic audio_sdl_pump: a thread that requests a frame every 5.333 ms while the queue holds at
   // most 6, like the Switch driver's pump; with it, SDL does not release the semaphore when consuming.
