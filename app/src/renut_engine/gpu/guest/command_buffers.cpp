@@ -40,6 +40,7 @@ extern "C" char *fake_heap_end;  // libnx: the end of the malloc heap
 #include "renut_engine/gpu/d3d/d3d.h"
 #include "renut_engine/gpu/d3d/d3d_native.h"  // banjo-nx (2026-10-26): the setters' marks (banjo_renut_tags)
 #include "renut_engine/gpu/guest/guest_memory.h"
+#include "renut_engine/gpu/guest/inherit_tags.h"  // halowars-nx
 #include "renut_engine/gpu/log.h"
 #include "renut_engine/gpu/guest/callbacks.h"  // banjo-nx (from sa2-nx): HookFastPathsOn
 #include "renut_engine/gpu/backend/queued.h"
@@ -145,7 +146,9 @@ REXCVAR_DECLARE(bool, banjo_renut_diag_fast_census);  // banjo-nx (2026-10-26): 
 // default): on, vivapinata-nx (which records on its real device) got a hard shadow under its title logo (2,378 dark
 // grass pixels at 21 s against 0 off and on the SDK's emulated GPU). halo3-nx, and any game that records on a device of
 // its own, sets it true.
-REXCVAR_DEFINE_BOOL(banjo_renut_replay_inherits, false, "Banjo/Renut",
+// halowars-nx: true. The models' buffer is recorded with the first tile's viewport (368 rows) and run in the other tile
+// too (352 rows), whose viewport it inherits; with the recorded one, models lost what lay just above row 352.
+REXCVAR_DEFINE_BOOL(banjo_renut_replay_inherits, true, "Banjo/Renut",
                     "halo3-nx (2026-11-03): a replayed draw is the running device with only what its recording set, as "
                     "on the console: a command buffer holds what was set in it and inherits the rest. Off: each recording's "
                     "whole device, which suits a game recording on its real device, and drops every draw of one "
@@ -600,6 +603,7 @@ struct HostCommandBuffer {
   u32 set_words[(d3d::kDeviceSnapshotSize / 4 + 31) / 32] = {};
   std::vector<std::pair<u32, u32>> inherit_runs;  // offset, bytes
   bool inherit_built = false;
+  bool inherits_nothing = false;  // halowars-nx: see inherit_tags.h
   // blur-nx (2026-11-18, the Renut host batch's #3, blur_renut_inherit_by_chunk): the same runs cut at the chunks'
   // edges, in chunk order, and each chunk's first run (inherit_chunk_at[i] .. [i + 1]); their bytes, for the census.
   std::vector<std::pair<u32, u32>> inherit_chunk_runs;
@@ -2619,7 +2623,8 @@ Op *NewOp(u32 device_va, OpKind kind, HostCommandBuffer **out_buffer) {
   // planned and made its objects (FinishResources 0.44 ms a frame, the lookups' 2,000 a frame) and its extents
   // (RecordExtents 0.39 ms), and the render thread applied and prefetched them.
   static const bool replays_inherit = REXCVAR_GET(banjo_renut_replay_inherits);
-  const bool skip_unused = replays_inherit && ::renut::gpu::host_batch::On(::renut::gpu::host_batch::kSkipUnused);
+  const bool skip_unused = replays_inherit && !buffer.inherits_nothing &&  // halowars-nx: (inherits_nothing)
+                           ::renut::gpu::host_batch::On(::renut::gpu::host_batch::kSkipUnused);
   static const bool resource_objects_key = ResourceObjectsOn();
   const bool resource_objects = resource_objects_key && !skip_unused;
   ResourcePlan plan;
@@ -3298,7 +3303,8 @@ struct Scope {
   HostCommandBuffer &buffer = *it->second;
   warm::Scope warm_scope(buffer);  // banjo-nx (2026-11-21, batch 2): the cache-warming helper's target
   // halo3-nx (2026-11-03, banjo_renut_replay_inherits): see BuildInheritRuns.
-  static const bool inherits_on = REXCVAR_GET(banjo_renut_replay_inherits);
+  static const bool inherits_key = REXCVAR_GET(banjo_renut_replay_inherits);
+  const bool inherits_on = inherits_key && !buffer.inherits_nothing;  // halowars-nx
   if (inherits_on && !buffer.inherit_built)
     BuildInheritRuns(buffer);
   // renut-ultimate (audit, 2026-11-07, ultimate_renut_replay_inherit_same): the running device holding every inherited word
@@ -3867,10 +3873,15 @@ void BeginRecording(u32 device_va, u32 command_buffer_va) {
   std::memset(slot->set_words, 0, sizeof(slot->set_words));  // halo3-nx (2026-11-03)
   slot->inherit_runs.clear();
   slot->inherit_built = false;
+  slot->inherits_nothing = false;
   slot->inherit_chunk_ready = false;  // blur-nx (2026-11-18, #3)
   if (const auto *device = GuestPtr<const d3d::Device>(device_va)) {
     set.vs = u64(device->m_Pending[0]);
     set.ps = u64(device->m_Pending[1]);
+    // halowars-nx: (BeginCommandBuffer has just set the masks)
+    const uint64_t pending[5] = {u64(device->m_Pending[0]), u64(device->m_Pending[1]), u64(device->m_Pending[2]),
+                                 u64(device->m_Pending[3]), u64(device->m_Pending[4])};
+    slot->inherits_nothing = InheritsNothing(pending);
     std::memcpy(set.begin_image, device, sizeof(set.begin_image));
   }
 }
