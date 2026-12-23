@@ -1,5 +1,6 @@
 #include "shader_recompiler.h"
-#include "mini_fetch_index.h"  // halowars-nx
+#include "mini_fetch_index.h"
+#include "pixel_params.h"  // halowars-nx
 #include "shader_common.h"
 #include "renut_interpolators.h"  // port 576: RENUT_INTERPOLATOR_TANGENT1 (the host geometry shaders read it too)
 #ifdef RENUT_RECOMP
@@ -3263,7 +3264,8 @@ void ShaderRecompiler::recompile(const uint8_t* shaderData, const std::string_vi
             // kameo-nx (2026-11-04): Kameo's sprites (dust motes, water cannon spray) have neither bit with the register
             // byte set, 1 or 2, the first register after their interpolators: 4 of its 4,490 pixel shaders, none of which
             // writes that register first. They read its zw, which was left at zero: one fixed texel.
-            if (isPixelShader && ((shader->fieldC & 0x6) != 0 || ((shader->fieldC >> 8) & 0xFF) != 0) &&
+            // halowars-nx: and when the hardware's own enable is set (pixel_params.h).
+            if (isPixelShader && HasPixelParams(shader->field8, shader->fieldC) &&
                 i == ((shader->fieldC >> 8) & 0xFF))
             {
                 // xy the pixel position (x negated on back faces), zw the point sprite coordinate.
