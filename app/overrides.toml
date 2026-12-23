@@ -30,7 +30,8 @@
 
 # Callbacks whose address the game builds in code and stores or passes on (tools/built_ptr_scan.py).
 "0x823E0740" = { size = 0x18 }  # built at 0x823E0798
-"0x8245CCA0" = { size = 0x44 }  # built at 0x8245CED8
+"0x8245CCA0" = { size = 0x28 }  # built at 0x8245CED8
+"0x8245CCC8" = { size = 0x1C }  # built at 0x8245CEFC, right after the one above
 "0x8245CD00" = { size = 0x1C }  # built at 0x8245CEC4
 "0x826C5C68" = { size = 0x8 }  # built at 0x826C8F04
 "0x826C6140" = { size = 0x14 }  # built at 0x826C87E4

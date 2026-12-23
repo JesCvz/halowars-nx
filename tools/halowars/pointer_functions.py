@@ -65,6 +65,12 @@ def size_of(img, base, start, limit):
     return None
 
 
+def swallowed(img, base, entries):
+    """(entry, next start) for each (start, end) of `entries` that goes on past its first end: a second function in it."""
+    ends = ((a, b, size_of(img, base, a, b)) for a, b in entries)
+    return [(a, a + n) for a, b, n in ends if n is not None and a + n < b]
+
+
 def sections(img, base):
     pe = struct.unpack_from("<I", img, 0x3C)[0]
     count, opt = struct.unpack_from("<H", img, pe + 6)[0], struct.unpack_from("<H", img, pe + 20)[0]
@@ -85,6 +91,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--image", required=True)
     ap.add_argument("--gen", required=True)
+    ap.add_argument("--overrides", default=str(pathlib.Path(__file__).resolve().parents[2] / "app" / "overrides.toml"))
     args = ap.parse_args()
     img = pathlib.Path(args.image).read_bytes()
     init = (pathlib.Path(args.gen) / "renut_init.cpp").read_text(encoding="utf-8", errors="replace")
@@ -110,8 +117,12 @@ def main():
             print(f"# 0x{v:08X}: look at it by hand (size {size}, word before 0x{before:08X})")
         else:
             print(f'"0x{v:08X}" = {{ size = 0x{size:X} }}')
+    entries = re.findall(r'^"0x([0-9A-F]{8})" = \{ size = 0x([0-9A-F]+)', pathlib.Path(args.overrides).read_text(encoding="utf-8"), re.M)
+    double = swallowed(img, BASE, [(int(a, 16), int(a, 16) + int(n, 16)) for a, n in entries])
+    for a, b in double:
+        print(f"# 0x{a:08X}: its size takes in another function at 0x{b:08X}")
     print(f"# {len(missed)} missed, {unknown} to look at by hand", file=sys.stderr)
-    return 1 if missed else 0
+    return 1 if missed or double else 0
 
 
 if __name__ == "__main__":

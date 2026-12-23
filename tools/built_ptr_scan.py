@@ -9,7 +9,7 @@ stores in an object at run time. No data word holds it, the generator never made
 through the stored pointer stopped the game. S4ep1-nx registered it in its overrides.toml and ran this over the whole
 image to find any other.
 
-What it reports: every `lis rX,hi` followed within 24 instructions by `addi rY,rX,lo` or `ori rY,rX,lo` whose value is a
+What it reports: every `lis rX,hi` followed within 64 instructions by `addi rY,rX,lo` or `ori rY,rX,lo` whose value is a
 word-aligned address in .text that lies outside every .pdata function and that the generated code does not register
 as a function. Switch-table bases (an mtctr soon after, or an address table at the target) and the import
 thunks the table registers are left out. tools/pointer_fixpoint.py looks for the same
@@ -33,7 +33,8 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = 0x82000000
-WINDOW = 24  # S4ep1-nx's window: lis and its addi/ori up to 23 instructions apart
+# halowars-nx: 24 before (S4ep1-nx's). Halo Wars builds a table of ten callbacks with their pairs 30 apart (0x8245CEFC).
+WINDOW = 64
 
 
 def gen_file(gen, suffix):
@@ -119,7 +120,10 @@ def main():
                 first = struct.unpack_from('>I', d, target - BASE)[0] if t_lo <= target < t_hi else 0
                 switch_base = (any((f & 0xFC1FFFFF) == 0x7C0903A6 for f in follow)
                                or BASE <= first < BASE + len(d))
-                if (t_lo <= target < t_hi and target % 4 == 0 and not covered(target) and target not in starts
+                # halowars-nx: a function starts after the end of another one; the wider window finds plain numbers too.
+                before = struct.unpack_from('>I', d, target - 4 - BASE)[0] if t_lo < target < t_hi else 0
+                starts_here = before in (0, 0x4E800020, 0x4E800420) or before >> 26 == 18
+                if (starts_here and t_lo <= target < t_hi and target % 4 == 0 and not covered(target) and target not in starts
                         and target not in declared and target not in registered and not switch_base):
                     hits.setdefault(target, []).append(BASE + o2)
             # rD overwritten (a D-form writing it other than the uses above): the pair ends

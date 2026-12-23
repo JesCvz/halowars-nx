@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "halowars"))
-from pointer_functions import missed_functions, size_of
+from pointer_functions import missed_functions, size_of, swallowed
 
 BASE = 0x82000000
 CODE = (0x82001000, 0x82001100)
@@ -62,6 +62,12 @@ def test_size_goes_past_a_return_that_a_branch_skips():
 
 def test_size_is_unknown_when_no_end_comes_before_the_next_function():
     assert size({0x82001010: NOP, 0x82001014: NOP, 0x82001018: BLR}, limit=0x82001018) is None
+
+
+def test_an_entry_that_takes_in_the_next_function_is_reported():
+    words = {0x82001010: NOP, 0x82001014: BLR, 0x82001018: NOP, 0x8200101C: BLR}
+    assert swallowed(image(words), BASE, [(0x82001010, 0x82001020)]) == [(0x82001010, 0x82001018)]
+    assert swallowed(image(words), BASE, [(0x82001010, 0x82001018)]) == []
 
 
 if __name__ == "__main__":
