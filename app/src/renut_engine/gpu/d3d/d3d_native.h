@@ -484,6 +484,7 @@ constexpr u32 DepthInfo = 0x2888;
 constexpr u32 WindowOffset = 0x28C0;       // m_WindowPacket
 constexpr u32 WindowScissorTL = 0x28C4;
 constexpr u32 WindowScissorBR = 0x28C8;
+constexpr u32 StripCutIndex = 0x28D8;      // halowars-nx: VGT_MULTI_PRIM_IB_RESET_INDX
 constexpr u32 ColorMask = 0x28DC;          // m_ValuesPacket
 constexpr u32 DepthControl = 0x2934;       // m_ControlPacket
 constexpr u32 BlendControl0 = 0x2938;

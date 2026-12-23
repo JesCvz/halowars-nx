@@ -10,6 +10,7 @@
 #include "renut_engine/gpu/stage_census.h"  // blur-nx (2026-11-17, the Renut audit's census)
 #include "renut_engine/gpu/host_batch.h"  // blur-nx (2026-11-18, the Renut host batch)
 #include "renut_engine/gpu/render/smaa.h"
+#include "renut_engine/gpu/render/strip_marker.h"  // halowars-nx
 #include "renut_engine/gpu/render/fxaa.h"  // pgr4-nx (2026-12-11, FXAA: renut_aa_*)
 #include "renut_engine/gpu/render/ui_scale.h"  // banjo-nx (2026-10-21, internal resolution)  // banjo-nx (2026-10-21): banjo_renut_smaa
 
@@ -8846,7 +8847,8 @@ bool PrepareGeometry(const GuestDevice &device, const DrawCall &call, Geometry &
       if (cacheable_indices && CachedIndexDraw(index_key, call, g))
         return true;
     }
-    guest_marker = is32 ? 0xFFFFFFFFu : 0xFFFFu;
+    // halowars-nx: the console's register names it (32-bit indices cut by 0xFFFF), so it can lie inside the range.
+    guest_marker = StripMarker(is32, device.U32(native::off::ModeControl), device.U32(native::off::StripCutIndex));
     u32 hi = 0;
     if (!is32 && !expand) {
       // banjo-nx (2026-10-23, batch 6): read and ranged in one NEON pass (ReadIndices16WithRange).
@@ -8870,7 +8872,7 @@ bool PrepareGeometry(const GuestDevice &device, const DrawCall &call, Geometry &
     // with a cut read vertex 65535: the range became the buffer's tail, the host indices 32-bit, and 0xFFFF in a 32-bit index
     // buffer restarts nothing on deko3d or Vulkan: the strip ran on through the cut (torn meshes, wedges). D3D12's cut value is
     // 0xFFFF whatever the width, so the PC never showed it. The markers leave the range and become the host format's below.
-    if (strip && hi == guest_marker && banjo::renut_gpu::StripMarkersOn()) {
+    if (strip && hi >= guest_marker && banjo::renut_gpu::StripMarkersOn()) {
       lo = UINT32_MAX;
       hi = 0;
       for (const u32 index : g_indices) {
@@ -23931,7 +23933,8 @@ void Pgr3CullMakeLocked(const u8 *device_state, const DrawCall &call) {
   const uint64_t now = g_flush_serial;
   if (GuestReadablePrefix(indices, index_bytes, false) != index_bytes || !PagesClean(indices, index_bytes, now))
     return later();
-  const u32 marker = index_size == 4 ? 0xFFFFFFFFu : 0xFFFFu;
+  const u32 marker = StripMarker(index_size == 4, device.U32(native::off::ModeControl),  // halowars-nx
+                                 device.U32(native::off::StripCutIndex));
   const bool strip = call.primitive == kTriangleStrip;
   if (!ReadIndices(indices, call.count, index_size == 4, d3d::IndexBufferEndian(common)))
     return refuse(6);
