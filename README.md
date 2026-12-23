@@ -8,7 +8,7 @@ you build it yourself.
 
 | Windows, with the port's own Direct3D 12 renderer | |
 |---|---|
-| Works in our tests | menus, videos, the start of the basic tutorial, the opening fights of the first campaign mission, skirmish against the computer on Blood Gulch; sound; saving; 30 frames a second, the game's own rate |
+| Works in our tests | menus, videos, the start of the basic tutorial, the opening fights of the first campaign mission, skirmish against the computer on Blood Gulch; sound (levels measured, not yet checked by ear); saving; 30 frames a second, the game's own rate |
 | Not tested | finishing a campaign mission, the other missions, most skirmish maps, co-op, multiplayer, any PC but the one it is made on |
 | Switch | not started: no build has run on a console |
 
