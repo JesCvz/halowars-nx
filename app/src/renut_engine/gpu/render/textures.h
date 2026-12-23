@@ -87,6 +87,7 @@ struct HostTexture {
   plume::RenderTextureViewDesc view_desc;
   u32 view_swizzle = 0;
   bool view_swap_red_blue = false;
+  bool keeps_alpha = false;  // halowars-nx: an 8-bit resolve destination that holds alpha (resolve_channel.h)
   struct SwizzleView {
     u32 swizzle = 0;
     std::unique_ptr<plume::RenderTextureView> view;

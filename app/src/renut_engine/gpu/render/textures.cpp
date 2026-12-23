@@ -2,6 +2,7 @@
  * @file    gpu/render/textures.cpp
  */
 #include "renut_engine/gpu/render/textures.h"
+#include "renut_engine/gpu/render/resolve_channel.h"  // halowars-nx
 #include "renut_engine/gpu/render/resolved_va_table.h"  // port 618
 #include "renut_engine/gpu/render/untile_row.h"  // port 530
 #include "renut_engine/gpu/render/alt_resolve_rule.h"  // port 972
@@ -464,7 +465,7 @@ bool TwoComponent(plume::RenderFormat format) {
 // identity swizzle as its depth, where a host view has 1. A two-component one
 // (port 418, renut_two_component_swizzle) fetches its second in Z and W.
 plume::RenderComponentMapping SwizzleMapping(u32 swizzle, bool swap_red_blue,
-                                             plume::RenderFormat format) {
+                                             plume::RenderFormat format, bool keeps_alpha = false) {
   static std::atomic<int8_t> two_component_on_latch{0};  // port 459: latched without a guard  // port 418
   const bool two_component_on = ::rex::LatchedFlag(two_component_on_latch, [&] { return bool(REXCVAR_GET(renut_two_component_swizzle)); });
   const bool single = SingleComponent(format);
@@ -473,6 +474,8 @@ plume::RenderComponentMapping SwizzleMapping(u32 swizzle, bool swap_red_blue,
     uint32_t source = (swizzle >> (c * 3)) & 7;
     if (single && source < 4)
       source = 0;
+    else if (keeps_alpha && source < 4)
+      source = 3;  // halowars-nx: the one component is the host image's alpha (resolve_channel.h)
     else if (two && (source == 2 || source == 3))
       source = 1;
     else if (swap_red_blue && (source == 0 || source == 2))
@@ -559,7 +562,7 @@ uint32_t SlotForSwizzle(HostTexture &t, u32 swizzle, bool srgb = false) {
   if (srgb)  // dmc_devil-nx: an RGBA8 / BGRA8 one's with dmc_renut_hw_srgb_rgba8 (UNKNOWN otherwise)
     desc.format = DmcRgba8SrgbFormat(t.host_format) != plume::RenderFormat::UNKNOWN ? DmcRgba8SrgbFormat(t.host_format)
                                                                                      : SrgbFormatFor(t.host_format);
-  desc.componentMapping = SwizzleMapping(swizzle, t.view_swap_red_blue, t.host_format);
+  desc.componentMapping = SwizzleMapping(swizzle, t.view_swap_red_blue, t.host_format, t.keeps_alpha);
   HostTexture::SwizzleView v;
   v.swizzle = key;
   v.view = t.texture->createTextureView(desc);
@@ -1346,7 +1349,8 @@ bool Create(HostTexture &t, const TextureFetch &fetch, bool render_target,
     t.texture->setName("renut texture");
 
   view_desc.mipLevels = t.mip_levels;
-  view_desc.componentMapping = SwizzleMapping(fetch.Swizzle(), swap_red_blue, format);
+  t.keeps_alpha = render_target && ResolveKeepsAlpha(u32(fetch.Format()), fetch.Swizzle());  // halowars-nx
+  view_desc.componentMapping = SwizzleMapping(fetch.Swizzle(), swap_red_blue, format, t.keeps_alpha);
   t.view_desc = view_desc;
   t.view_swizzle = fetch.Swizzle();
   t.view_swap_red_blue = swap_red_blue;
@@ -1581,7 +1585,7 @@ uint32_t WordsViewSlot(HostTexture &t, HostTexture &source, u32 swizzle) {
   }
   plume::RenderTextureViewDesc desc = t.view_desc;
   desc.mipLevels = 1;
-  desc.componentMapping = SwizzleMapping(swizzle, t.view_swap_red_blue, t.host_format);
+  desc.componentMapping = SwizzleMapping(swizzle, t.view_swap_red_blue, t.host_format, t.keeps_alpha);
   HostTexture::WordsView v;
   v.swizzle = swizzle;
   v.view = source.words->texture->createTextureView(desc);
@@ -3150,7 +3154,7 @@ uint32_t CubeTwinSlotLocked(uint32_t index_word, const TextureFetch &fetch) {
       return kNullTextureCubeSlot;
     c->texture->setName("renut cube twin");
     plume::RenderTextureViewDesc view_desc = plume::RenderTextureViewDesc::TextureCube(t.host_format);
-    view_desc.componentMapping = SwizzleMapping(owner->second.second, t.view_swap_red_blue, t.host_format);
+    view_desc.componentMapping = SwizzleMapping(owner->second.second, t.view_swap_red_blue, t.host_format, t.keeps_alpha);
     c->view = c->texture->createTextureView(view_desc);
     if (!c->view)
       return kNullTextureCubeSlot;
@@ -3406,7 +3410,7 @@ TextureBinding BindTextureLocked(u32 texture_va, const TextureFetch &device_fetc
     // banjo-nx (2026-10-19, banjo_deko3d_depth_handover): its content where it is.
     if (resolved->handed_from || resolved->held_current) {
       const uint32_t handed = DepthHandOverSlotLocked(
-          *resolved, SwizzleMapping(swizzle, resolved->view_swap_red_blue, resolved->host_format), fx);
+          *resolved, SwizzleMapping(swizzle, resolved->view_swap_red_blue, resolved->host_format, resolved->keeps_alpha), fx);
       if (handed != UINT32_MAX) {
         binding.slot = handed;
         binding.host_format = plume::RenderFormat::UNKNOWN;  // port 569: another image's
@@ -3414,7 +3418,7 @@ TextureBinding BindTextureLocked(u32 texture_va, const TextureFetch &device_fetc
     }
     if (resolved->stacked) {  // ssasr-nx (2026-12-01, ssasr_cascade_layers): its slices in the cascades' array
       const uint32_t layered = CascadeLayersSlotLocked(
-          *resolved, SwizzleMapping(swizzle, resolved->view_swap_red_blue, resolved->host_format), fx);
+          *resolved, SwizzleMapping(swizzle, resolved->view_swap_red_blue, resolved->host_format, resolved->keeps_alpha), fx);
       if (layered != UINT32_MAX)
         binding.slot = layered;
     }
@@ -3674,7 +3678,7 @@ TextureBinding BindTextureLocked(u32 texture_va, const TextureFetch &device_fetc
   // banjo-nx (2026-10-19, banjo_deko3d_depth_handover): its content where it is.
   if (t.handed_from || t.held_current) {
     const uint32_t handed = DepthHandOverSlotLocked(
-        t, SwizzleMapping(swizzle, t.view_swap_red_blue, t.host_format), fx);
+        t, SwizzleMapping(swizzle, t.view_swap_red_blue, t.host_format, t.keeps_alpha), fx);
     if (handed != UINT32_MAX) {
       binding.slot = handed;
       binding.hw_srgb = false;
@@ -3683,7 +3687,7 @@ TextureBinding BindTextureLocked(u32 texture_va, const TextureFetch &device_fetc
   }
   if (t.stacked) {  // ssasr-nx (2026-12-01, ssasr_cascade_layers): its slices in the cascades' array
     const uint32_t layered =
-        CascadeLayersSlotLocked(t, SwizzleMapping(swizzle, t.view_swap_red_blue, t.host_format), fx);
+        CascadeLayersSlotLocked(t, SwizzleMapping(swizzle, t.view_swap_red_blue, t.host_format, t.keeps_alpha), fx);
     if (layered != UINT32_MAX)
       binding.slot = layered;
   }
