@@ -22419,6 +22419,38 @@ bool S4CaptureActive() {
   return s4cap::g_active;
 }
 
+// halowars-nx: captures/at_shader (read once, then deleted) holds shader hashes in hex. The first draw with one of them
+// starts a capture there, not at the next frame: for work done once, such as what a map bakes in its first frame.
+void S4CaptureAtShaderLocked(const u8 *device_state) {
+  static std::vector<uint64_t> wanted = [] {
+    std::vector<uint64_t> hashes;
+    const auto path = banjo::renut_gpu::NextToExecutable("captures/at_shader");
+    if (std::FILE *f = std::fopen(path.string().c_str(), "r")) {
+      for (unsigned long long h = 0; std::fscanf(f, "%llx", &h) == 1;)
+        hashes.push_back(h);
+      std::fclose(f);
+      std::error_code none;
+      std::filesystem::remove(path, none);
+    }
+    return hashes;
+  }();
+  if (wanted.empty() || s4cap::g_active)
+    return;
+  const GuestDevice device(device_state);
+  if (!device.valid())
+    return;
+  const ShaderRecord *vs = FindShaderLocked(device.U32(d3d::kDeviceOffsetVertexShader), RecordKind::VertexShader);
+  const ShaderRecord *ps = FindShaderLocked(device.U32(d3d::kDeviceOffsetPixelShader), RecordKind::PixelShader);
+  for (const uint64_t hash : wanted) {
+    if ((vs && vs->hash == hash) || (ps && ps->hash == hash)) {
+      wanted.clear();
+      s4cap::g_request_at_ms.store(s4cap::NowMs(), std::memory_order_release);
+      banjo::renut_gpu::ResolveTraceFrameStart();
+      return;
+    }
+  }
+}
+
 void S4CaptureNote(const std::string &text) {
   if (s4cap::g_active)
     s4cap::g_index += "  " + text + "\n";
@@ -22550,6 +22582,13 @@ void S4CaptureDrawLocked(const GuestDevice &device, const DrawCall &call, const 
       for (const GuestVertexElement &e : decl->elements)
         elements += fmt::format(" s{}+{}:{:06X}:{}.{}", u32(e.Stream), u32(e.Offset), u32(e.Type), e.Usage, e.UsageIndex);
     x += fmt::format("  declaration {:08X} ({}){}\n", decl_va, !decl_va ? "none" : decl ? "known" : "no record", elements);
+    // halowars-nx: a Draw*UP draw's vertices come with the call; stream 0's fetch constant is an older draw's.
+    if (call.up_vertices) {
+      x += fmt::format("  vertices from the draw call: {} of {} bytes:", call.up_vertex_count, call.up_stride);
+      for (size_t i = 0, n = std::min<size_t>(size_t(call.up_vertex_count) * call.up_stride, 256); i < n; ++i)
+        x += fmt::format("{}{:02X}", i % 4 ? "" : " ", call.up_vertices[i]);
+      x += "\n";
+    }
     for (const u32 fi : fetches) {
       const u32 w0 = device.VertexFetchWord(fi, 0), w1 = device.VertexFetchWord(fi, 1);
       x += "  " + S4DumpGuestLocked(w0 & ~3u, ((w1 >> 2) & 0xFFFFFFu) * 4,
@@ -22760,6 +22799,16 @@ bool S4CaptureFrameBoundaryLocked() {
     g_auto_done = true;
     due = true;
     why = "automatic (s4ep2_capture_auto_s)";
+  }
+  // halowars-nx: and when a file named "request" appears in captures/ (looked for four times a second, then deleted).
+  static int64_t next_look = 0;
+  if (!due && now >= next_look) {
+    next_look = now + 250;
+    std::error_code none;
+    if (std::filesystem::remove(banjo::renut_gpu::NextToExecutable("captures/request"), none)) {
+      due = true;
+      why = "file (captures/request)";
+    }
   }
   if (!due || !Video::EnsureCommandListLocked())
     return false;
@@ -24109,6 +24158,8 @@ bool DrawStateLockedInner(const u8 *device_state, const DrawCall &call, const Re
       draw_limit || chunk >= split_chunks ||
       (chunk >= 3 && split_chunks != ~size_t(0) && banjo::renut_gpu::MemoryLow())) [[unlikely]]
     SplitLongFrameLocked(draw_limit);  // kameo-nx (2026-11-04)
+  if (S4CaptureOn()) [[unlikely]]
+    S4CaptureAtShaderLocked(device_state);  // halowars-nx
   // banjo-nx (2026-10-26, the record-time draw path): the lean executor first; 0: this draw is DrawStateLocked's.
   if (const int fast = FastDrawLocked(device_state, call, replay))
     return fast > 0;
