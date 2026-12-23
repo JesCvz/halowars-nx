@@ -30,6 +30,11 @@ fp_copy_forwarding = true
 div_inline = true
 fp_moves_modeless = true
 
+# vexptefp gives 0 below 2^-126 and +inf from 2^128, as the console does. The game's sound engine turns decibels into
+# gains with it and writes a silent speaker as about -765 dB (2^-127): without this a sound that is a little quieter
+# than full volume got a gain near -1e38 on that speaker, and the centre channel was a full scale square wave.
+vmx_expte_range = true
+
 # setjmp saves r13-r31 with std r13,152(r3); longjmp reloads them with ld r13,152(r7). One hit each in the image
 # (tools/halowars/find_special.py).
 setjmp_address = 0x82541970
