@@ -67,6 +67,8 @@ this game's calling convention first (`tools/read_before_write.py`, `tools/non_a
 
 ## The renderer on Windows (2026-12-22)
 
+Not tested: stopping the program in the middle of a save. The write took about 3 ms, too short to hit by timing.
+
 Measured on one PC at 1280x720, in Release builds. "Mission 1" is only its opening; no mission was finished.
 
 | Run, stopped by us at the end | Length | Result |
@@ -94,7 +96,9 @@ No run had a missing shader or a draw reported as not drawn.
 | `unhooked_d3d_check.py --strict` | 39,126 functions, none needs a hook |
 | `hook_addresses.py --build` | 327 hooked addresses, 0 misplaced |
 | `built_ptr_scan.py` | 0 candidates (39,646 functions registered) |
-| Delta layout guard | `retired` in every run |
+| Delta layout guard | `retired` in every run. One run first warned that no constant had changed: it sat in a still menu; in play all 13,759 changes were marked |
+| A save loaded after a restart | works (mission 1's first save) |
+| Two movies missing (the logos and the opening of mission 1) | the game goes on without them |
 | Snapshot verify (`--banjo_renut_snapshot_deltas_verify=true`) | mission 1: 8.8 million draws, 0 differ. Skirmish, three runs: 20 of 14.9 million, 10 of 14.1 million and 17 of 5.6 million differ |
 | `cg13_census.ps1` | not 0, see below |
 
