@@ -89,10 +89,10 @@ void MipTailCoords(u32 level, u32 width, u32 height, u32 depth, GpuTextureFormat
 // Array slices / cube faces each mip level stores (the level stride in the
 // subresource layout): cube maps their 6, stacked arrays their slices in 4s.
 u32 StoredSlices(const TextureFetch &fetch) {
-  if (fetch.Dimension() != TextureDimension::Cube && !fetch.Stacked())
+  if (fetch.Dimension() != TextureDimension::Cube && !fetch.StackedInMemory())  // halowars-nx: was Stacked()
     return 1;
   const u32 slices = (fetch.dword[2] >> 26) + 1;
-  return fetch.Stacked() ? AlignMask(slices, 4) : slices;
+  return fetch.StackedInMemory() ? AlignMask(slices, 4) : slices;
 }
 
 u32 LevelBytes(const TextureLevelLayout &level, TextureDimension dimension, u32 bpp) {
@@ -178,7 +178,7 @@ TextureLevelLayout GetTextureLevelLayout(const TextureFetch &fetch, u32 level) {
     u32 w = width, h = height, d = dimension == TextureDimension::Tex3D ? depth : 1;
     AlignTextureDimensions(w, h, d, bpp, format, dimension, tiled);
     // A linear 2D texture of a single level is padded to whole blocks only.
-    if (!tiled && !fetch.Stacked() && !fetch.PackedMips() && dimension == TextureDimension::Tex2D &&
+    if (!tiled && !fetch.StackedInMemory() && !fetch.PackedMips() && dimension == TextureDimension::Tex2D &&
         fetch.MaxMipLevel() == 0 && !border) {
       u32 block_width, block_height;
       FormatBlockSize(format, block_width, block_height);
@@ -240,7 +240,7 @@ void GetTextureDataSizes(const TextureFetch &fetch, u32 &base_bytes, u32 &mip_by
   }
   u32 width, height, depth;
   fetch.Size(width, height, depth);
-  const bool layered = dimension == TextureDimension::Cube || fetch.Stacked();
+  const bool layered = dimension == TextureDimension::Cube || fetch.StackedInMemory();
   base_bytes = LevelBytes(base, dimension, bpp) * (layered ? depth : 1);
   for (u32 level = 1; level <= fetch.MaxMipLevel(); ++level) {
     const TextureLevelLayout mip = GetTextureLevelLayout(fetch, level);

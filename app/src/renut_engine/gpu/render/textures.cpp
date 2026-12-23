@@ -3330,7 +3330,7 @@ TextureBinding BindTextureLocked(u32 texture_va, const TextureFetch &device_fetc
   // tfetch3D: a host texture of its own (a header can be sampled both ways), reached by the 3D table's stacked path.
   const bool as_stacked = device_fetch.Stacked() && !fetch.Stacked() && fetch.IsTexture();
   if (as_stacked)
-    fetch.dword[1] |= 1u << 10;
+    fetch.dword[1] |= TextureFetch::kSampledAsStacked;  // halowars-nx: was bit 10 alone
   // SetTexture copied the header into the device's fetch constant. A header
   // that no longer matches it was a temporary the game has overwritten since
   // (a command buffer runs after its recording thread's stack moved on); the

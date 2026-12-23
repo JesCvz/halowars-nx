@@ -117,6 +117,11 @@ struct TextureFetch {
   GpuTextureFormat Format() const { return GpuTextureFormat(dword[1] & 0x3F); }
   u32 Endian() const { return (dword[1] >> 6) & 3; }
   bool Stacked() const { return (dword[1] >> 10) & 1; }
+  // halowars-nx: a plain 2D texture that a shader reads through tfetch3D is sampled as stacked (SampleAsStacked). Bit 11
+  // tells that from the game's own bit: its memory still has one slice a level, not the four an array's levels are padded
+  // to. Without it every level from 2 on was read at four times its offset, from other textures.
+  static constexpr u32 kSampledAsStacked = 1u << 10 | 1u << 11;
+  bool StackedInMemory() const { return (dword[1] & kSampledAsStacked) == 1u << 10; }
   u32 BasePage() const { return dword[1] >> 12; }
 
   u32 Swizzle() const { return (dword[3] >> 1) & 0xFFF; }

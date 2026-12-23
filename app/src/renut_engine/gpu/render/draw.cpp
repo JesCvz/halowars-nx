@@ -7627,7 +7627,7 @@ inline u32 Fetch3DMaskOf(const ShaderRecord *vs, const ShaderRecord *ps) {
 [[gnu::noinline]] void SampleAsStacked(TextureFetch &fetch, u32 r) {
   if (!fetch.IsTexture() || fetch.Dimension() != TextureDimension::Tex2D || fetch.Stacked())
     return;
-  fetch.dword[1] |= 1u << 10;
+  fetch.dword[1] |= TextureFetch::kSampledAsStacked;  // halowars-nx: was bit 10 alone
   static std::unordered_map<u32, bool> logged;
   if (logged.size() < 32 && logged.emplace(fetch.BasePage(), true).second) {
     RGPU_INFO("[renut] a 2D texture read through tfetch3D (banjo_renut_fetch3d_on_2d): slot {} format {} size {}x{} base {:08X}", r,
